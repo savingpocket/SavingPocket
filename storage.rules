@@ -1,0 +1,30 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isValidProfileImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
+    match /users/{uid}/profile/{fileName} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && fileName.size() >= 1
+        && fileName.size() <= 160
+        && isValidProfileImage();
+      allow delete: if isOwner(uid);
+    }
+
+    // Explicit deny-all for all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

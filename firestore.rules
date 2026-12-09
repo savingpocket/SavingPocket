@@ -1,0 +1,438 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — SavingPocket 2.0
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID)
+// Access: Authenticated owner only (read, create, update); delete forbidden.
+// Fields (strict schema via hasOnly / hasAll):
+//   - uid: string (required, immutable, must equal document {uid} and request.auth.uid)
+//   - fullName: string (required, 1..120 chars)
+//   - email: string | null (required key; if string, valid email format, 3..254 chars)
+//   - phoneNumber: string | null (required key; if string, 6..32 chars)
+//   - photoURL: string | null (required key; if string, http(s) URL, 1..2048 chars)
+//   - provider: string (required, 1..64 chars, e.g. 'password', 'google.com', 'phone')
+//   - role: string (required, immutable, must equal 'user')
+//   - emailVerified: bool (required)
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//   - updatedAt: timestamp (required, must equal request.time on create and update)
+//   - lastLoginAt: timestamp (required, must equal request.time on create)
+//   - preferences: map (required; allowed keys: ['theme', 'currency'])
+//       - theme: string (optional, in ['light', 'dark', 'system'])
+//       - currency: string (optional, 3..10 chars, e.g. 'IDR')
+//
+// ---------------------------------------------------------------
+// Encrypted Financial Subcollections under users/{uid}/
+// Written via server/services/financialStore.js using the verified user's
+// Firebase ID token over the Firestore REST API.
+// Access: Verified owner only (read, create, update, delete).
+//   Password-provider accounts must have request.auth.token.email_verified == true;
+//   Google / Phone providers are permitted; anonymous accounts are denied.
+//
+// Common Encrypted Envelope (encryptedData):
+//   - __enc: int (required, must equal 1)
+//   - alg: string (required, must equal 'aes-256-gcm')
+//   - kid: string (required, 1..32 chars, must match encKeyVersion)
+//   - iv: string (required, 12..32 chars, base64 96-bit nonce)
+//   - tag: string (required, 16..40 chars, base64 128-bit auth tag)
+//   - ct: string (required, 1..200000 chars, base64 ciphertext)
+//
+// Common Encrypted Financial Document Fields:
+//   - uid: string (required, immutable, must equal {uid})
+//   - schemaVersion: int (required, must equal 2)
+//   - encKeyVersion: string (required, 1..32 chars, must equal encryptedData.kid)
+//   - encryptedData: map (required, valid encrypted envelope)
+//   - createdAt: string (required, immutable on update, ISO string 10..40 chars)
+//   - updatedAt: string (required, ISO string 10..40 chars)
+//
+// Subcollection: users/{uid}/onboarding/{docId}
+//   Document ID: 'current' (singleton)
+//   Fields: common fields + optional completed (bool)
+//
+// Subcollections (singletons, Document ID: 'current'):
+//   - users/{uid}/financial_profile/{docId}
+//   - users/{uid}/budgets/{docId}
+//   - users/{uid}/investments/{docId}
+//   - users/{uid}/emergency_fund/{docId}
+//   - users/{uid}/ai_context/{docId}
+//   Fields: common fields only
+//
+// Subcollection: users/{uid}/transactions/{txId}
+//   Document ID: {txId} (matches ^[a-zA-Z0-9_-]{3,80}$ on create)
+//   Fields: common fields + type ('income' | 'expense') + dateIso (string, 10..40 chars)
+//
+// Subcollection: users/{uid}/savings_goals/{goalId}
+//   Document ID: {goalId} (matches ^[a-zA-Z0-9_-]{3,80}$ on create)
+//   Fields: common fields only
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Password accounts require verified email; non-password (Google/Phone) are allowed;
+    // anonymous accounts and malformed tokens are denied.
+    function isVerifiedOrNonPassword() {
+      return 'firebase' in request.auth.token
+        && 'sign_in_provider' in request.auth.token.firebase
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && (
+          request.auth.token.firebase.sign_in_provider != 'password'
+          || ('email_verified' in request.auth.token && request.auth.token.email_verified == true)
+        );
+    }
+
+    function isVerifiedOwner(uid) {
+      return isOwner(uid) && isVerifiedOrNonPassword();
+    }
+
+    function isSingletonDoc(docId) {
+      return docId == 'current';
+    }
+
+    function isValidGeneratedDocId(docId) {
+      return docId is string && docId.matches('^[a-zA-Z0-9_\\-]{3,80}$');
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function uidUnchanged(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.uid == resource.data.uid;
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 254
+        && email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() >= 1
+        && url.size() <= 2048
+        && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidIsoString(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function isValidPreferences(prefs) {
+      return prefs is map
+        && prefs.keys().hasOnly(['theme', 'currency'])
+        && (!('theme' in prefs) || prefs.theme in ['light', 'dark', 'system'])
+        && (!('currency' in prefs) || (prefs.currency is string && prefs.currency.size() >= 3 && prefs.currency.size() <= 10));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidUserProfile(data, uid) {
+      let allowedKeys = [
+        'uid',
+        'fullName',
+        'email',
+        'phoneNumber',
+        'photoURL',
+        'provider',
+        'role',
+        'emailVerified',
+        'createdAt',
+        'updatedAt',
+        'lastLoginAt',
+        'preferences'
+      ];
+      return hasOnlyAllowedFields(data, allowedKeys)
+        && hasRequiredFields(data, allowedKeys)
+        && data.uid is string
+        && data.uid == uid
+        && data.fullName is string
+        && data.fullName.size() >= 1
+        && data.fullName.size() <= 120
+        && (data.email == null || isValidEmail(data.email))
+        && (data.phoneNumber == null || (data.phoneNumber is string && data.phoneNumber.size() >= 6 && data.phoneNumber.size() <= 32))
+        && (data.photoURL == null || isValidUrl(data.photoURL))
+        && data.provider is string
+        && data.provider.size() >= 1
+        && data.provider.size() <= 64
+        && data.role is string
+        && data.role == 'user'
+        && data.emailVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.lastLoginAt is timestamp
+        && isValidPreferences(data.preferences);
+    }
+
+    function isValidEncryptedEnvelope(env) {
+      let envelopeKeys = ['__enc', 'alg', 'kid', 'iv', 'tag', 'ct'];
+      return env is map
+        && env.keys().hasOnly(envelopeKeys)
+        && env.keys().hasAll(envelopeKeys)
+        && env.__enc is int
+        && env.__enc == 1
+        && env.alg is string
+        && env.alg == 'aes-256-gcm'
+        && env.kid is string
+        && env.kid.size() >= 1
+        && env.kid.size() <= 32
+        && env.iv is string
+        && env.iv.size() >= 12
+        && env.iv.size() <= 32
+        && env.tag is string
+        && env.tag.size() >= 16
+        && env.tag.size() <= 40
+        && env.ct is string
+        && env.ct.size() >= 1
+        && env.ct.size() <= 200000;
+    }
+
+    function isValidEncryptedBase(data, uid) {
+      let baseRequired = [
+        'uid',
+        'schemaVersion',
+        'encKeyVersion',
+        'encryptedData',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, baseRequired)
+        && data.uid is string
+        && data.uid == uid
+        && data.schemaVersion is int
+        && data.schemaVersion == 2
+        && data.encKeyVersion is string
+        && data.encKeyVersion.size() >= 1
+        && data.encKeyVersion.size() <= 32
+        && isValidIsoString(data.createdAt)
+        && isValidIsoString(data.updatedAt)
+        && isValidEncryptedEnvelope(data.encryptedData)
+        && data.encKeyVersion == data.encryptedData.kid;
+    }
+
+    function isValidEncryptedStandardDoc(data, uid) {
+      let allowedKeys = [
+        'uid',
+        'schemaVersion',
+        'encKeyVersion',
+        'encryptedData',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowedKeys)
+        && isValidEncryptedBase(data, uid);
+    }
+
+    function isValidEncryptedOnboardingDoc(data, uid) {
+      let allowedKeys = [
+        'uid',
+        'schemaVersion',
+        'encKeyVersion',
+        'encryptedData',
+        'createdAt',
+        'updatedAt',
+        'completed'
+      ];
+      return hasOnlyAllowedFields(data, allowedKeys)
+        && isValidEncryptedBase(data, uid)
+        && (!('completed' in data) || data.completed is bool);
+    }
+
+    function isValidEncryptedTransactionDoc(data, uid) {
+      let allowedKeys = [
+        'uid',
+        'schemaVersion',
+        'encKeyVersion',
+        'encryptedData',
+        'createdAt',
+        'updatedAt',
+        'type',
+        'dateIso'
+      ];
+      return hasOnlyAllowedFields(data, allowedKeys)
+        && hasRequiredFields(data, ['type', 'dateIso'])
+        && isValidEncryptedBase(data, uid)
+        && data.type in ['income', 'expense']
+        && isValidIsoString(data.dateIso);
+    }
+
+    // ===============================================================
+    // User Profile & Encrypted Financial Subcollections
+    // ===============================================================
+
+    match /users/{uid} {
+      // Strictly owner-only read to prevent PII exposure (email, phoneNumber, fullName).
+      allow read: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && uidUnchanged(uid)
+        && isValidUserProfile(request.resource.data, uid)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.lastLoginAt == request.time;
+
+      allow update: if isOwner(uid)
+        && uidNotModified(uid)
+        && areImmutableFieldsUnchanged(['uid', 'role', 'createdAt'])
+        && isValidUserProfile(request.resource.data, uid)
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+
+      // Singleton: onboarding/current
+      match /onboarding/{docId} {
+        allow read: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+        allow create: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidUnchanged(uid)
+          && isValidEncryptedOnboardingDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedOnboardingDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+      }
+
+      // Singleton: financial_profile/current
+      match /financial_profile/{docId} {
+        allow read: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+        allow create: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidUnchanged(uid)
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+      }
+
+      // Singleton: budgets/current
+      match /budgets/{docId} {
+        allow read: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+        allow create: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidUnchanged(uid)
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+      }
+
+      // Singleton: investments/current
+      match /investments/{docId} {
+        allow read: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+        allow create: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidUnchanged(uid)
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+      }
+
+      // Singleton: emergency_fund/current
+      match /emergency_fund/{docId} {
+        allow read: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+        allow create: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidUnchanged(uid)
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+      }
+
+      // Singleton: ai_context/current
+      match /ai_context/{docId} {
+        allow read: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+        allow create: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidUnchanged(uid)
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && isSingletonDoc(docId)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid) && isSingletonDoc(docId);
+      }
+
+      // Collection: transactions/{txId}
+      match /transactions/{txId} {
+        allow read: if isVerifiedOwner(uid);
+        allow create: if isVerifiedOwner(uid)
+          && isValidGeneratedDocId(txId)
+          && uidUnchanged(uid)
+          && isValidEncryptedTransactionDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedTransactionDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid);
+      }
+
+      // Collection: savings_goals/{goalId}
+      match /savings_goals/{goalId} {
+        allow read: if isVerifiedOwner(uid);
+        allow create: if isVerifiedOwner(uid)
+          && isValidGeneratedDocId(goalId)
+          && uidUnchanged(uid)
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid)
+          && uidNotModified(uid)
+          && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+          && isValidEncryptedStandardDoc(request.resource.data, uid);
+        allow delete: if isVerifiedOwner(uid);
+      }
+    }
+
+    // Explicit deny-all catch-all for any unmatched path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

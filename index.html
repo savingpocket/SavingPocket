@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
@@ -11,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/ui/auth.css">
   <style>
     :root {
       /* Brand Palette: Cyan Blue, Sunny Yellow, White */
@@ -1298,6 +1298,132 @@
       }
     }
 
+    /* Dynamic Budget Allocation Engine UI */
+    .alloc-summary-box {
+      padding: 0.9rem 1rem;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      margin-bottom: 0.9rem;
+    }
+    .alloc-summary-box.is-over {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .alloc-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .alloc-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+    .alloc-metric-lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .alloc-metric-val {
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+    .alloc-warning-box {
+      margin-top: 0.65rem;
+      padding: 0.75rem 0.85rem;
+      border-radius: 14px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .alloc-info-box {
+      margin-top: 0.65rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 14px;
+      background: var(--cyan-soft);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--text);
+    }
+    .dyn-cat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 0.75rem;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1.5px solid var(--border-subtle);
+      margin-bottom: 0.6rem;
+    }
+    .dyn-cat-row.is-locked {
+      border-color: rgba(12, 192, 223, 0.45);
+      background: rgba(12, 192, 223, 0.05);
+    }
+    .dyn-cat-top {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .dyn-cat-bottom {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .dyn-pct-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .dyn-pct-wrap input {
+      padding-right: 1.5rem !important;
+      text-align: right;
+      font-weight: 700;
+    }
+    .dyn-pct-suffix {
+      position: absolute;
+      right: 0.65rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .lock-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .lock-pill-btn.locked {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan-dark);
+    }
+    .sp-sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      color: var(--cyan-dark);
+      border: 1px solid var(--border);
+    }
+
     /* Reduced Motion Accessibility */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1321,11 +1447,16 @@
   </button>
   
   <!-- ONBOARDING -->
-  <div id="onboardingScreen" class="onboarding-wrap">
+  <div id="authLoadingScreen" class="sp-auth-loading">
+    <div class="sp-spinner"></div>
+    <p id="authLoadingText" style="color:var(--muted);font-size:0.9rem;font-weight:600">Memeriksa sesi SavingPocket...</p>
+  </div>
+  <main id="authScreen" class="sp-auth-screen hidden"></main>
+  <div id="onboardingScreen" class="onboarding-wrap hidden">
     <div class="ob-progress">
       <div class="fill" id="obProgressFill" style="width:8%"></div>
     </div>
-    <p class="ob-step" id="obStepLabel">Langkah 1 dari 11</p>
+    <p class="ob-step" id="obStepLabel">Langkah 1</p>
     <div id="obStepContainer">
       <h1 class="ob-question" id="obQuestion"></h1>
       <div id="obContent"></div>
@@ -1338,8 +1469,9 @@
     <p style="color:var(--red);font-size:.92rem;margin-top:.65rem;min-height:1.2em" id="obError"></p>
    
     <div id="obReviewWrap" class="hidden">
-      <h1 class="ob-question">Cek &amp; atur kategori budget kamu</h1>
-      <p style="color:var(--muted);font-size:.98rem;margin:-1rem 0 1.25rem">Kami sudah hitungkan otomatis dari jawaban kamu. Ubah nama, nominal, hapus, atau tambah kategori baru sebelum mulai.</p>
+      <h1 class="ob-question">Cek &amp; atur alokasi budget dinamis</h1>
+      <p style="color:var(--muted);font-size:.95rem;margin:-1rem 0 1rem">Kunci kategori prioritas kamu, ubah persentase (%) atau nominal (Rp) secara real-time. Total alokasi tidak boleh melebihi 100% pemasukan.</p>
+      <div id="obAllocSummary"></div>
       <div id="obCatList"></div>
       <button type="button" class="btn btn-outline btn-sm" id="obAddCatRow" style="width:100%;margin-top:.6rem">
         <i data-lucide="plus" style="width:16px;height:16px"></i> Tambah Kategori
@@ -1485,15 +1617,18 @@
       <!-- Chat AI Page -->
       <div class="page" id="pageChatAI">
         <div class="chat-desktop-wrap">
-          <h2 style="font-weight:800;font-size:1.55rem;margin-bottom:0.2rem">Konsultasi AI<span style="color:var(--cyan)">+</span></h2>
-          <p style="color:var(--muted);font-size:0.92rem;margin-bottom:1.1rem">Tanyakan strategi menabung atau evaluasi anggaran budget kamu.</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.25rem">
+            <h2 style="font-weight:800;font-size:1.55rem">Konsultasi AI<span style="color:var(--cyan)">+</span></h2>
+            <span class="sp-sync-pill" id="aiContextStatusBadge">🔒 Konteks Finansial Aktif</span>
+          </div>
+          <p style="color:var(--muted);font-size:0.92rem;margin-bottom:1.1rem">Asisten AI otomatis membaca profil onboarding, biaya tempat tinggal, budget dinamis, dan transaksi aktual kamu.</p>
         
           <div class="card flex flex-col mb-4" style="padding:1.1rem">
             <div class="chat-container" id="chatBoxContainer">
-              <div class="msg-bubble msg-ai">Halo! Saya asisten AI SavingPocket. Ada yang bisa saya bantu untuk alokasi atau tips menabung kamu hari ini? 📊</div>
+              <div class="msg-bubble msg-ai">Halo! Saya asisten AI SavingPocket. Saya sudah terhubung dengan profil keuangan kamu. Tanyakan soal strategi menabung, kelayakan investasi, atau evaluasi budget kamu hari ini! 📊</div>
             </div>
             <form id="aiChatForm" class="flex gap-2" onsubmit="return false;">
-              <input type="text" class="input-field" id="aiChatPrompt" placeholder="Tulis pertanyaan (cth: tips nabung 500rb)..." autocomplete="off" style="min-height:2.85rem; padding:0.65rem 1rem; border-radius:999px;">
+              <input type="text" class="input-field" id="aiChatPrompt" placeholder="Tulis pertanyaan (cth: Apakah gue bisa investasi Rp500 ribu/bulan?)..." autocomplete="off" style="min-height:2.85rem; padding:0.65rem 1rem; border-radius:999px;">
               <button type="submit" class="btn btn-primary" id="btnSendChatAI" style="min-height:2.85rem; padding:0 1.15rem;">
                 <i data-lucide="send" style="width:17px;height:17px"></i>
               </button>
@@ -1525,14 +1660,17 @@
                 <img id="settingsAvatarImg" src="" alt="Foto" style="width:100%;height:100%;object-fit:cover;display:none">
                 <i data-lucide="user" style="width:26px;height:26px;color:var(--cyan)" id="settingsAvatarIcon"></i>
               </div>
-              <div>
-                <p style="font-weight:700;font-size:1.1rem" id="settingsNameVal">Pelajar SavingPocket</p>
-                <p style="font-size:.85rem;color:var(--muted)" id="settingsEmailVal">pelajar@savingpocket.id</p>
+              <div style="flex:1;min-width:0">
+                <p style="font-weight:700;font-size:1.1rem" id="settingsNameVal">Pengguna SavingPocket</p>
+                <p style="font-size:.85rem;color:var(--muted);word-break:break-all" id="settingsEmailVal">-</p>
               </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btnUploadAvatar" style="padding:0.4rem 0.7rem;font-size:0.78rem">Ubah Foto</button>
+              <input type="file" id="avatarFileInput" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden">
             </div>
             <div style="display:flex;flex-direction:column;gap:.6rem;font-size:.93rem">
               <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Nomor Telepon</span><span id="settingsPhoneVal" style="font-weight:600">-</span></div>
-              <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Status Akun</span><span style="font-weight:700;color:var(--cyan)">Free Plan (Pelajar)</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Tempat Tinggal</span><span id="settingsHousingVal" style="font-weight:600">-</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Keamanan Data</span><span id="settingsSecurityVal" style="font-weight:700;color:var(--cyan)">Firebase + AES-256-GCM</span></div>
             </div>
           </div>
 
@@ -1723,8 +1861,10 @@
   <div class="modal-overlay sheet-mobile hidden" id="budgetModal" data-dismissible="true">
     <div class="modal-box">
       <div class="sheet-handle"></div>
-      <h3 style="font-weight:700;margin-bottom:1.1rem;font-size:1.25rem">Kelola Kategori Budget</h3>
-      <div id="budgetEditList"></div>
+      <h3 style="font-weight:700;margin-bottom:0.35rem;font-size:1.25rem">Kelola Alokasi Budget Dinamis</h3>
+      <p style="color:var(--muted);font-size:0.84rem;margin-bottom:0.85rem">Kunci kategori prioritas dan atur % atau nominal Rp secara real-time (maksimal 100% pemasukan).</p>
+      <div id="budgetAllocSummary"></div>
+      <div id="budgetEditList" style="max-height:290px;overflow-y:auto;padding-right:2px"></div>
       <button class="btn btn-outline btn-sm" id="btnSettingsAddCat" style="width:100%;margin-top:.5rem;margin-bottom:.5rem">
         <i data-lucide="plus" style="width:15px;height:15px"></i> Tambah Kategori
       </button>
@@ -1765,1503 +1905,11 @@
     </div>
   </div>
 
-  <script>
-const DB = {
-  get(k, d) { try { const v = localStorage.getItem('sp_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { localStorage.setItem('sp_' + k, JSON.stringify(v)); },
-  clear() { Object.keys(localStorage).filter(k => k.startsWith('sp_')).forEach(k => localStorage.removeItem(k)); }
-};
-
-let state = {
-  onboarding: DB.get('onboarding', null),
-  transactions: DB.get('tx', []),
-  goals: DB.get('goals', []),
-  theme: DB.get('theme', 'light'),
-  incomeCategories: DB.get('inc_cats', ['Gaji', 'Jajan']),
-  expenseCategories: DB.get('exp_cats', ['Makan', 'Bensin', 'Investasi', 'Dana Darurat']),
-  unallocatedPoolOffset: DB.get('unallocated_offset', 0),
-  userProfile: DB.get('profile', { name: 'Pelajar SavingPocket', email: 'pelajar@savingpocket.id', phone: '081234567890', avatar: '' })
-};
-
-function saveState() {
-  DB.set('onboarding', state.onboarding);
-  DB.set('tx', state.transactions);
-  DB.set('goals', state.goals);
-  DB.set('theme', state.theme);
-  DB.set('inc_cats', state.incomeCategories);
-  DB.set('exp_cats', state.expenseCategories);
-  DB.set('unallocated_offset', state.unallocatedPoolOffset);
-  DB.set('profile', state.userProfile);
-}
-
-function fmt(n) { return 'Rp ' + Math.abs(Math.round(n)).toLocaleString('id-ID'); }
-function parseRp(s) { return parseInt(String(s).replace(/\D/g, '') || '0'); }
-function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-
-/* =======================================================
-   GLASSMORPHIC MODAL CONTROLLER (SPRING + SCROLL LOCK)
-   ======================================================= */
-function openModal(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.classList.remove('hidden', 'is-closing');
-  document.body.classList.add('modal-open');
-}
-
-function closeModal(id) {
-  const el = document.getElementById(id);
-  if (!el || el.classList.contains('hidden')) return;
-  el.classList.add('is-closing');
-  setTimeout(() => {
-    el.classList.add('hidden');
-    el.classList.remove('is-closing');
-    const anyOpen = document.querySelector('.modal-overlay:not(.hidden)');
-    if (!anyOpen) document.body.classList.remove('modal-open');
-  }, 190);
-}
-
-// Backdrop click & Escape key support for dismissible modals
-document.querySelectorAll('.modal-overlay').forEach(overlay => {
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay && overlay.dataset.dismissible === 'true') {
-      closeModal(overlay.id);
-    }
-  });
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    const openDismissible = Array.from(document.querySelectorAll('.modal-overlay:not(.hidden)'))
-      .reverse()
-      .find(m => m.dataset.dismissible === 'true');
-    if (openDismissible) closeModal(openDismissible.id);
-  }
-});
-
-/* =======================================================
-   FLOATING CAPSULE SLIDING INDICATOR ENGINE
-   ======================================================= */
-let currentNavIndex = 0;
-let navSyncTimer = null;
-
-function positionNavIndicator(activeBtn) {
-  const indicator = document.getElementById('navIndicator');
-  const nav = document.getElementById('floatingNav');
-  if (!indicator || !activeBtn || !nav) return;
-
-  const isDesktopVertical = typeof window.matchMedia === 'function'
-    && window.matchMedia('(min-width: 1024px)').matches;
-
-  indicator.classList.toggle('is-ai', activeBtn.classList.contains('nav-item-ai'));
-
-  if (isDesktopVertical) {
-    const width = activeBtn.offsetWidth;
-    const height = activeBtn.offsetHeight;
-    const offsetLeft = activeBtn.offsetLeft;
-    const offsetTop = activeBtn.offsetTop;
-    if (!width || !height) return;
-
-    indicator.style.width = width + 'px';
-    indicator.style.height = height + 'px';
-    indicator.style.transform = `translate3d(${offsetLeft}px, ${offsetTop}px, 0)`;
-  } else {
-    // Pakai offsetLeft & offsetWidth agar kebal terhadap transform: scale(0.92) saat tombol ditekan di HP
-    const width = activeBtn.offsetWidth;
-    const offsetLeft = activeBtn.offsetLeft;
-    if (!width) return;
-
-    indicator.style.height = '';
-    indicator.style.width = width + 'px';
-    indicator.style.transform = `translate3d(${offsetLeft}px, 0, 0)`;
-  }
-}
-
-function updateNavIndicator(activeBtn) {
-  if (!activeBtn) return;
-  positionNavIndicator(activeBtn);
-  requestAnimationFrame(() => positionNavIndicator(activeBtn));
-
-  // Re-sync setelah transisi label selesai agar 100% presisi
-  clearTimeout(navSyncTimer);
-  navSyncTimer = setTimeout(() => {
-    const currentActive = document.querySelector('.nav-item.active');
-    if (currentActive) positionNavIndicator(currentActive);
-  }, 340);
-}
-
-// Otomatis kunci posisi pill saat ukuran tombol/layar berubah (mobile resize, rotasi, animasi label, desktop hover expand)
-const floatingNavEl = document.getElementById('floatingNav');
-const mainAppEl = document.getElementById('mainApp');
-if (floatingNavEl) {
-  floatingNavEl.addEventListener('mouseenter', () => {
-    if (mainAppEl) mainAppEl.classList.add('nav-hovered');
-    const activeBtn = document.querySelector('.nav-item.active');
-    if (activeBtn) updateNavIndicator(activeBtn);
-  });
-  floatingNavEl.addEventListener('mouseleave', () => {
-    if (mainAppEl) mainAppEl.classList.remove('nav-hovered');
-    const activeBtn = document.querySelector('.nav-item.active');
-    if (activeBtn) updateNavIndicator(activeBtn);
-  });
-  floatingNavEl.addEventListener('transitionend', (e) => {
-    if (e.propertyName === 'width') {
-      const activeBtn = document.querySelector('.nav-item.active');
-      if (activeBtn) positionNavIndicator(activeBtn);
-      if (state.onboarding && document.getElementById('pageDashboard').classList.contains('active')) {
-        drawPieChart();
-      }
-    }
-  });
-}
-
-if (typeof ResizeObserver !== 'undefined' && floatingNavEl) {
-  const navResizeObs = new ResizeObserver(() => {
-    const activeBtn = document.querySelector('.nav-item.active');
-    if (activeBtn) positionNavIndicator(activeBtn);
-  });
-  navResizeObs.observe(floatingNavEl);
-  floatingNavEl.querySelectorAll('.nav-item').forEach(btn => navResizeObs.observe(btn));
-}
-
-let resizeRedrawTimer = null;
-window.addEventListener('resize', () => {
-  const activeBtn = document.querySelector('.nav-item.active');
-  if (activeBtn) positionNavIndicator(activeBtn);
-  clearTimeout(resizeRedrawTimer);
-  resizeRedrawTimer = setTimeout(() => {
-    if (state.onboarding && document.getElementById('pageDashboard').classList.contains('active')) {
-      drawPieChart();
-    }
-  }, 120);
-});
-
-/* =======================================================
-   SCROLL REVEAL OBSERVER
-   ======================================================= */
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('is-visible');
-    }
-  });
-}, { threshold: 0.08 });
-
-function observeReveals() {
-  document.querySelectorAll('.reveal-item').forEach(el => revealObserver.observe(el));
-}
-
-// Skeleton Loading Handler
-function applySkeleton(loading = true) {
-  const ids = ['dashBalance', 'dashUnallocated', 'dashJajanAman', 'dashIncome', 'dashExpense', 'dashSavingRate', 'budgetCatsContainer', 'goalsContainer', 'txListContainer'];
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.toggle('skeleton', loading);
-  });
-}
-
-function renderCatRows(containerEl, cats) {
-  if (!cats.length) {
-    containerEl.innerHTML = '<p style="color:var(--muted);font-size:.95rem;padding:.5rem 0">Belum ada kategori. Tambahkan minimal satu.</p>';
-    return;
-  }
-  containerEl.innerHTML = cats.map((c, i) => `
-    <div class="cat-edit-row" data-idx="${i}">
-      <input type="text" class="input-field cat-name" placeholder="Nama kategori" value="${escapeHtml(c.name)}">
-      <input type="text" class="input-field cat-amount num-display" inputmode="numeric" placeholder="Rp 0" value="Rp ${Math.round(c.budget || 0).toLocaleString('id-ID')}">
-      <button type="button" class="btn-icon cat-del" style="color:var(--red)"><i data-lucide="trash-2" style="width:17px;height:17px"></i></button>
-    </div>`).join('');
-  if (window.lucide) lucide.createIcons();
-  containerEl.querySelectorAll('.cat-edit-row').forEach(row => {
-    const idx = parseInt(row.dataset.idx);
-    row.querySelector('.cat-amount').addEventListener('input', function () {
-      let v = this.value.replace(/\D/g, '');
-      this.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-    });
-    row.querySelector('.cat-del').onclick = () => { cats.splice(idx, 1); renderCatRows(containerEl, cats); };
-  });
-}
-
-function collectCatRows(containerEl, cats) {
-  containerEl.querySelectorAll('.cat-edit-row').forEach(row => {
-    const idx = parseInt(row.dataset.idx);
-    if (!cats[idx]) return;
-    cats[idx].name = row.querySelector('.cat-name').value.trim();
-    cats[idx].budget = parseRp(row.querySelector('.cat-amount').value);
-  });
-}
-
-/* =======================================================
-   ONBOARDING FLOW WITH DIRECTIONAL SLIDE TRANSITIONS
-   ======================================================= */
-const obSteps = [
-  { q: 'Berapa pemasukan bulanan kamu? <span style="color:var(--red)">*</span>', type: 'currency', key: 'income', required: true },
-  { q: 'Tempat tinggal kamu saat ini? <span style="color:var(--red)">*</span>', type: 'options', key: 'living', options: ['Rumah Orang Tua', 'Kos', 'Kontrak', 'Apartemen'], required: true },
-  { q: 'Sekali makan biasanya habis berapa? <span style="color:var(--red)">*</span>', type: 'currency', key: 'mealCost', required: true },
-  { q: 'Dalam sehari makan berapa kali? <span style="color:var(--red)">*</span>', type: 'options', key: 'mealFreq', options: ['1 kali', '2 kali', '3 kali', '4 kali'], required: true },
-  { q: 'Biasanya isi bensin berapa?', type: 'currency', key: 'fuelCost', required: false },
-  { q: 'Isi bensin habis dalam berapa hari? (Isi Angka)', type: 'custom_numeric', key: 'fuelDays', required: false },
-  { q: 'Berapa kali laundry dalam sebulan & harganya?', type: 'dual', key: 'laundry', label1: 'Kali sebulan', label2: 'Harga sekali (Rp)', required: false },
-  { q: 'Berapa kali beli galon dalam sebulan & harganya?', type: 'dual', key: 'galon', label1: 'Kali sebulan', label2: 'Harga satu galon (Rp)', required: false },
-  { q: 'Berapa rata-rata listrik/token per bulan?', type: 'currency', key: 'electricity', required: false },
-  { q: 'Target investasi bulanan?', type: 'options', key: 'investPct', options: ['5%', '10%', '20%', '30%'], required: false },
-  { q: 'Target dana darurat?', type: 'options', key: 'emergency', options: ['Tidak', '3 bulan', '6 bulan', '12 bulan'], required: false }
-];
-
-let obStep = 0;
-let obData = {};
-let obComputed = null;
-let skippedSteps = new Set();
-
-function initOnboarding() {
-  obStep = 0; obData = {}; obComputed = null; skippedSteps.clear();
-  document.getElementById('obReviewWrap').classList.add('hidden');
-  document.getElementById('obStepContainer').classList.remove('hidden');
-  document.getElementById('obNavBtns').classList.remove('hidden');
-  document.getElementById('obError').classList.remove('hidden');
-  renderOb('forward');
-}
-
-function renderOb(direction = 'forward') {
-  const s = obSteps[obStep];
-  document.getElementById('obStepLabel').innerHTML = `Langkah ${obStep + 1} dari ${obSteps.length}`;
-  document.getElementById('obProgressFill').style.width = ((obStep + 1) / obSteps.length * 100) + '%';
-  document.getElementById('obQuestion').innerHTML = s.q;
-  document.getElementById('obError').textContent = '';
-  document.getElementById('obBack').classList.toggle('hidden', obStep === 0);
-  document.getElementById('obNext').textContent = obStep === obSteps.length - 1 ? 'Lihat Ringkasan' : 'Lanjut';
-  document.getElementById('obSkip').classList.toggle('hidden', !!s.required);
-
-  const stepContainer = document.getElementById('obStepContainer');
-  stepContainer.classList.remove('enter-from-right', 'enter-from-left');
-  void stepContainer.offsetWidth;
-  stepContainer.classList.add(direction === 'back' ? 'enter-from-left' : 'enter-from-right');
-
-  const c = document.getElementById('obContent');
-  if (s.type === 'currency') {
-    c.innerHTML = `<input type="text" class="input-field num-display" id="obInput" inputmode="numeric" placeholder="Rp 0" style="font-size:1.45rem;font-weight:700">`;
-    const inp = document.getElementById('obInput');
-    if (obData[s.key] && !skippedSteps.has(obStep)) inp.value = 'Rp ' + obData[s.key].toLocaleString('id-ID');
-    inp.addEventListener('input', () => { let v = inp.value.replace(/\D/g, ''); inp.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : ''; });
-  } else if (s.type === 'options') {
-    c.innerHTML = `<div class="ob-options">` + s.options.map(o => `<div class="ob-option${obData[s.key] === o && !skippedSteps.has(obStep) ? ' selected' : ''}" data-val="${o}">${o}</div>`).join('') + `</div>`;
-    c.querySelectorAll('.ob-option').forEach(el => {
-      el.onclick = () => { c.querySelectorAll('.ob-option').forEach(x => x.classList.remove('selected')); el.classList.add('selected'); };
-    });
-  } else if (s.type === 'custom_numeric') {
-    c.innerHTML = `<input type="number" class="input-field num-display" id="obInput" placeholder="Masukkan jumlah hari (Contoh: 5)" style="font-size:1.4rem;font-weight:600">`;
-    const inp = document.getElementById('obInput');
-    if (obData[s.key] && !skippedSteps.has(obStep)) inp.value = obData[s.key];
-  } else if (s.type === 'dual') {
-    c.innerHTML = `<input type="text" class="input-field" id="obDual1" inputmode="numeric" placeholder="${s.label1}" style="margin-bottom:.65rem">
-                   <input type="text" class="input-field num-display" id="obDual2" inputmode="numeric" placeholder="${s.label2}">`;
-    if (obData[s.key] && !skippedSteps.has(obStep)) {
-      document.getElementById('obDual1').value = obData[s.key][0];
-      document.getElementById('obDual2').value = 'Rp ' + obData[s.key][1].toLocaleString('id-ID');
-    }
-    document.getElementById('obDual2').addEventListener('input', function () {
-      let v = this.value.replace(/\D/g, '');
-      this.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-    });
-  }
-}
-
-function getObValue() {
-  const s = obSteps[obStep];
-  if (s.type === 'currency') return parseRp(document.getElementById('obInput').value);
-  if (s.type === 'custom_numeric') return parseInt(document.getElementById('obInput').value) || null;
-  if (s.type === 'options') {
-    const sel = document.querySelector('.ob-option.selected');
-    return sel ? sel.dataset.val : null;
-  }
-  if (s.type === 'dual') {
-    return [parseInt(document.getElementById('obDual1').value) || 0, parseRp(document.getElementById('obDual2').value)];
-  }
-  return null;
-}
-
-function handleNext() {
-  const val = getObValue();
-  const s = obSteps[obStep];
-  if (s.required) {
-    if (s.type === 'currency' && (!val || val <= 0)) { document.getElementById('obError').textContent = 'Wajib diisi dengan nilai valid.'; return; }
-    if (s.type === 'options' && val === null) { document.getElementById('obError').textContent = 'Pilih salah satu opsi wajib.'; return; }
-  }
-  skippedSteps.delete(obStep);
-  obData[s.key] = val;
-  advanceOnboarding();
-}
-
-function handleSkip() {
-  skippedSteps.add(obStep);
-  obData[obSteps[obStep].key] = null;
-  advanceOnboarding();
-}
-
-function advanceOnboarding() {
-  if (obStep < obSteps.length - 1) { obStep++; renderOb('forward'); }
-  else { showCategoryReview(); }
-}
-
-document.getElementById('obNext').onclick = handleNext;
-document.getElementById('obSkip').onclick = handleSkip;
-document.getElementById('obBack').onclick = () => { if (obStep > 0) { obStep--; renderOb('back'); } };
-
-function computeOnboardingResult(d) {
-  const income = d.income || 0;
-  const mealFreq = parseInt(d.mealFreq) || 2;
-  const mealBudget = d.mealCost * mealFreq * 30;
-  let categories = [{ name: 'Makan', budget: mealBudget }];
-
-  if (d.fuelCost && d.fuelDays) categories.push({ name: 'Bensin', budget: Math.round(d.fuelCost * (30 / d.fuelDays)) });
-  if (d.laundry && d.laundry[0] && d.laundry[1]) categories.push({ name: 'Laundry', budget: Math.round(d.laundry[0] * d.laundry[1]) });
-  if (d.galon && d.galon[0] && d.galon[1]) categories.push({ name: 'Galon', budget: Math.round(d.galon[0] * d.galon[1]) });
-  if (d.electricity) categories.push({ name: 'Listrik', budget: d.electricity });
-  if (d.investPct) categories.push({ name: 'Investasi', budget: Math.round(income * (parseInt(d.investPct) || 0) / 100) });
-  if (d.emergency && d.emergency !== 'Tidak') categories.push({ name: 'Dana Darurat', budget: Math.round(income * 0.1) });
-
-  const currentExpNames = categories.map(c => c.name);
-  state.expenseCategories = [...new Set([...state.expenseCategories, ...currentExpNames])];
-  return { income, categories, raw: d };
-}
-
-function showCategoryReview() {
-  obComputed = computeOnboardingResult(obData);
-  document.getElementById('obStepLabel').textContent = 'Langkah terakhir';
-  document.getElementById('obProgressFill').style.width = '100%';
-  document.getElementById('obStepContainer').classList.add('hidden');
-  document.getElementById('obNavBtns').classList.add('hidden');
-  document.getElementById('obError').classList.add('hidden');
-  const rev = document.getElementById('obReviewWrap');
-  rev.classList.remove('hidden');
-  rev.classList.add('enter-from-right');
-  renderCatRows(document.getElementById('obCatList'), obComputed.categories);
-}
-
-document.getElementById('obAddCatRow').onclick = () => {
-  obComputed.categories.push({ name: '', budget: 0 });
-  renderCatRows(document.getElementById('obCatList'), obComputed.categories);
-};
-document.getElementById('obReviewBack').onclick = () => {
-  document.getElementById('obReviewWrap').classList.add('hidden');
-  document.getElementById('obStepContainer').classList.remove('hidden');
-  document.getElementById('obNavBtns').classList.remove('hidden');
-  document.getElementById('obError').classList.remove('hidden');
-  renderOb('back');
-};
-document.getElementById('obReviewFinish').onclick = () => {
-  collectCatRows(document.getElementById('obCatList'), obComputed.categories);
-  const cleaned = obComputed.categories.filter(c => c.name && c.name.trim().length);
-  if (!cleaned.length) { document.getElementById('obReviewError').textContent = 'Tambahkan minimal 1 kategori.'; return; }
-  obComputed.categories = cleaned;
-
-  state.onboarding = obComputed;
-  state.transactions = [{
-    id: Date.now(),
-    type: 'income',
-    amount: obComputed.income,
-    category: 'Gaji',
-    date: new Date().toISOString()
-  }];
-  state.unallocatedPoolOffset = 0;
-
-  saveState();
-  showApp();
-};
-
-function showApp() {
-  document.getElementById('onboardingScreen').classList.add('hidden');
-  document.getElementById('mainApp').classList.remove('hidden');
-
-  applySkeleton(true);
-  const activeNav = document.querySelector('.nav-item.active');
-  if (activeNav) setTimeout(() => updateNavIndicator(activeNav), 60);
-
-  setTimeout(() => {
-    applySkeleton(false);
-    renderDashboard();
-    observeReveals();
-    if (activeNav) updateNavIndicator(activeNav);
-  }, 360);
-}
-
-/* =======================================================
-   NAVIGATION WITH DIRECTIONAL SLIDE & SLIDING INDICATOR
-   ======================================================= */
-document.querySelectorAll('.nav-item').forEach(btn => {
-  btn.onclick = () => {
-    const targetIdx = parseInt(btn.dataset.index || '0');
-    const direction = targetIdx >= currentNavIndex ? 'enter-from-right' : 'enter-from-left';
-    currentNavIndex = targetIdx;
-
-    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateNavIndicator(btn);
-
-    document.querySelectorAll('.page').forEach(p => {
-      p.classList.remove('active', 'enter-from-right', 'enter-from-left');
-    });
-    const targetPage = document.getElementById(btn.dataset.page);
-    targetPage.classList.add('active', direction);
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    if (btn.dataset.page === 'pageDashboard') { renderDashboard(); observeReveals(); }
-    if (btn.dataset.page === 'pageTransaction') renderTxList();
-    if (btn.dataset.page === 'pageGoals') renderGoals();
-    if (btn.dataset.page === 'pageSettings') renderSettingsProfile();
-  };
-});
-
-function getBalance() { return getTotal('income') - getTotal('expense'); }
-function getTotal(type) { return state.transactions.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0); }
-function getCatSpent(name) { return state.transactions.filter(t => t.type === 'expense' && t.category === name).reduce((s, t) => s + t.amount, 0); }
-
-function isSameLocalDay(dateA, dateB) {
-  return dateA.getFullYear() === dateB.getFullYear()
-    && dateA.getMonth() === dateB.getMonth()
-    && dateA.getDate() === dateB.getDate();
-}
-
-function isJajanCategory(name) {
-  const n = String(name || '').toLowerCase();
-  return n.includes('makan') || n.includes('jajan') || n.includes('snack') || n.includes('minum') || n.includes('kopi') || n.includes('kuliner') || n.includes('food');
-}
-
-function isNonConsumptionCategory(name) {
-  const n = String(name || '').toLowerCase();
-  return n.includes('investasi') || n.includes('dana darurat') || n.includes('darurat') || n.includes('tabungan') || n.includes('saving') || n.includes('saham') || n.includes('reksadana') || n.includes('emas');
-}
-
-function getTotalRemainingBudget() {
-  if (!state.onboarding || !state.onboarding.categories) return 0;
-  return state.onboarding.categories.reduce((sum, cat) => {
-    const spent = getCatSpent(cat.name);
-    return sum + Math.max(0, (cat.budget || 0) - spent);
-  }, 0);
-}
-
-function getRawUnallocatedMoney() {
-  if (!state.onboarding || !state.onboarding.categories) return 0;
-  const availableCash = getBalance();
-  const committedBudget = getTotalRemainingBudget();
-  return availableCash - committedBudget;
-}
-
-function getUnallocatedMoney() {
-  return Math.max(0, getRawUnallocatedMoney());
-}
-
-function getBudgetDeficit() {
-  return Math.max(0, -getRawUnallocatedMoney());
-}
-
-function migrateLegacyRollover() {
-  if (state.onboarding && state.unallocatedPoolOffset > 0) {
-    state.transactions.push({
-      id: Date.now() - 1,
-      type: 'income',
-      amount: state.unallocatedPoolOffset,
-      category: 'Sisa Bulan Lalu',
-      date: new Date().toISOString()
-    });
-    state.unallocatedPoolOffset = 0;
-    saveState();
-  }
-}
-
-function calculateJajanAman(now = new Date()) {
-  const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const sisaHari = Math.max(1, totalDaysInMonth - now.getDate() + 1);
-  if (!state.onboarding || !state.onboarding.categories || !state.onboarding.categories.length) {
-    return { jajanAman: 0, jatahHarian: 0, spentToday: 0, overToday: 0, sisaHari, sourceLabel: 'Belum ada budget' };
-  }
-
-  let matchedCats = state.onboarding.categories.filter(c => isJajanCategory(c.name) && (c.budget || 0) > 0);
-  let sourceLabel = 'Basis: Budget Makan/Jajan';
-
-  if (!matchedCats.length) {
-    matchedCats = state.onboarding.categories.filter(c => !isNonConsumptionCategory(c.name) && (c.budget || 0) > 0);
-    sourceLabel = 'Basis: Budget Harian';
-  }
-
-  const totalJajanBudget = matchedCats.reduce((sum, c) => sum + (c.budget || 0), 0);
-  if (totalJajanBudget <= 0) {
-    return { jajanAman: 0, jatahHarian: 0, spentToday: 0, overToday: 0, sisaHari, sourceLabel: 'Atur budget Makan/Jajan dulu' };
-  }
-
-  const matchedNames = new Set(matchedCats.map(c => c.name));
-  let spentBeforeToday = 0;
-  let spentToday = 0;
-
-  state.transactions.forEach(t => {
-    if (t.type !== 'expense' || !matchedNames.has(t.category)) return;
-    const txDate = new Date(t.date);
-    if (isSameLocalDay(txDate, now)) {
-      spentToday += t.amount;
-    } else if (txDate < now) {
-      spentBeforeToday += t.amount;
-    }
-  });
-
-  const currentBalance = Math.max(0, getBalance());
-  const balanceStartOfDay = currentBalance + spentToday;
-  const sisaBudgetAwalHariIni = Math.min(Math.max(0, totalJajanBudget - spentBeforeToday), balanceStartOfDay);
-  const jatahHarian = Math.round(sisaBudgetAwalHariIni / sisaHari);
-  const rawRemainingToday = jatahHarian - spentToday;
-  const jajanAman = Math.min(Math.max(0, rawRemainingToday), currentBalance);
-  const overToday = rawRemainingToday < 0 ? Math.abs(rawRemainingToday) : 0;
-
-  return { jajanAman, jatahHarian, spentToday, overToday, sisaHari, sourceLabel };
-}
-
-function renderDashboard() {
-  const inc = getTotal('income'), exp = getTotal('expense'), bal = getBalance();
-  const unallocated = getUnallocatedMoney();
-  const budgetDeficit = getBudgetDeficit();
-
-  document.getElementById('dashBalance').textContent = fmt(bal);
-  document.getElementById('dashIncome').textContent = fmt(inc);
-  document.getElementById('dashExpense').textContent = fmt(exp);
-
-  const jajanInfo = calculateJajanAman();
-  document.getElementById('dashJajanAman').textContent = fmt(jajanInfo.jajanAman);
-  document.getElementById('dashSisaHariVal').textContent = jajanInfo.sisaHari + ' hari';
-  const jajanMetaEl = document.getElementById('dashJajanMeta');
-  if (jajanMetaEl) {
-    if (jajanInfo.overToday > 0) {
-      jajanMetaEl.textContent = `Melebihi jatah hari ini ${fmt(jajanInfo.overToday)} (Terpakai: ${fmt(jajanInfo.spentToday)})`;
-      jajanMetaEl.style.color = 'var(--red)';
-    } else if (jajanInfo.spentToday > 0) {
-      jajanMetaEl.textContent = `Terpakai hari ini: ${fmt(jajanInfo.spentToday)} / Jatah: ${fmt(jajanInfo.jatahHarian)}`;
-      jajanMetaEl.style.color = 'var(--muted)';
-    } else {
-      jajanMetaEl.textContent = jajanInfo.sourceLabel;
-      jajanMetaEl.style.color = 'var(--muted)';
-    }
-  }
-
-  const unallocatedCard = document.getElementById('tourUangDingin');
-  const btnAlloc = document.getElementById('btnTriggerAllocation');
-  const badgeAlloc = document.getElementById('unallocatedBadge');
-
-  if (budgetDeficit > 0) {
-    unallocatedCard.className = 'card card-red-tint card-interactive';
-    unallocatedCard.querySelector('p:first-child').innerHTML = '⚠️ Alokasi Budget Berlebih';
-    document.getElementById('dashUnallocated').textContent = fmt(budgetDeficit);
-    document.getElementById('dashUnallocated').style.color = 'var(--red)';
-    btnAlloc.classList.remove('hidden');
-    btnAlloc.className = 'btn btn-red btn-sm';
-    btnAlloc.textContent = 'Atur Budget';
-    badgeAlloc.classList.remove('hidden');
-    badgeAlloc.style.background = 'rgba(239, 68, 68, 0.16)';
-    badgeAlloc.style.color = 'var(--red)';
-    badgeAlloc.textContent = 'Total sisa budget melebihi saldo riil kamu.';
-  } else if (unallocated === 0) {
-    unallocatedCard.className = 'card card-neutral-tint card-interactive';
-    unallocatedCard.querySelector('p:first-child').innerHTML = '💡 Uang Dingin';
-    document.getElementById('dashUnallocated').textContent = fmt(0);
-    document.getElementById('dashUnallocated').style.color = 'var(--muted)';
-    btnAlloc.classList.remove('hidden');
-    btnAlloc.className = 'btn btn-outline btn-sm';
-    btnAlloc.textContent = 'Kelola';
-    badgeAlloc.classList.remove('hidden');
-    badgeAlloc.style.background = 'var(--cyan-soft)';
-    badgeAlloc.style.color = 'var(--cyan-dark)';
-    badgeAlloc.textContent = 'Semua uang sudah memiliki alokasi.';
-  } else {
-    unallocatedCard.className = 'card card-cyan-tint card-interactive';
-    unallocatedCard.querySelector('p:first-child').innerHTML = '💡 Uang Dingin';
-    document.getElementById('dashUnallocated').textContent = fmt(unallocated);
-    document.getElementById('dashUnallocated').style.color = 'var(--cyan-dark)';
-    btnAlloc.classList.remove('hidden');
-    btnAlloc.className = 'btn btn-primary btn-sm';
-    btnAlloc.textContent = 'Alokasikan';
-    badgeAlloc.classList.remove('hidden');
-    badgeAlloc.style.background = 'var(--yellow)';
-    badgeAlloc.style.color = '#0b192c';
-    badgeAlloc.textContent = 'Ada uang yang belum dialokasikan loh!';
-  }
-
-  const sr = inc > 0 ? Math.round((inc - exp) / inc * 100) : 0;
-  document.getElementById('dashSavingRate').textContent = sr + '%';
-
-  const bc = document.getElementById('budgetCatsContainer');
-  if (!state.onboarding || !state.onboarding.categories.length) {
-    bc.innerHTML = '<p style="color:var(--muted);font-size:.95rem">Belum ada kategori budget.</p>';
-  } else {
-    bc.innerHTML = state.onboarding.categories.map(cat => {
-      const spent = getCatSpent(cat.name);
-      const pct = cat.budget > 0 ? Math.round(spent / cat.budget * 100) : 0;
-      let color = pct >= 100 ? 'var(--red)' : pct >= 80 ? 'var(--yellow-dark)' : 'var(--cyan)';
-      let status = pct >= 100 ? 'Melebihi Budget' : pct >= 80 ? 'Perhatian' : 'Aman';
-      return `<div class="card card-interactive" style="margin-bottom:.65rem;padding:1.1rem">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-weight:700;font-size:1.02rem">${escapeHtml(cat.name)}</span>
-          <span style="font-size:.82rem;color:${color};font-weight:700">${status}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:.86rem;color:var(--muted);margin-top:.3rem" class="num-display">
-          <span>${fmt(spent)} / ${fmt(cat.budget)}</span>
-          <span>${pct}%</span>
-        </div>
-        <div class="progress-bar"><div class="fill" style="width:${Math.min(pct, 100)}%;background:${color}"></div></div>
-      </div>`;
-    }).join('');
-  }
-  renderInsights();
-  drawPieChart();
-}
-
-function renderInsights() {
-  const ins = [];
-  const tx = state.transactions;
-  if (!tx.length) {
-    document.getElementById('insightsContainer').innerHTML = '<p style="font-size:.92rem;color:var(--muted)">Belum ada data insight.</p>';
-    return;
-  }
-  let maxCat = '', maxAmt = 0;
-  if (state.onboarding && state.onboarding.categories) {
-    state.onboarding.categories.forEach(c => { const s = getCatSpent(c.name); if (s > maxAmt) { maxAmt = s; maxCat = c.name; } });
-  }
-  if (maxCat && maxAmt > 0) ins.push(`Wah, pengeluaran kamu paling gede di <strong>${escapeHtml(maxCat)}</strong> (${fmt(maxAmt)}).`);
-  document.getElementById('insightsContainer').innerHTML = ins.length
-    ? ins.map(i => `<div class="insight-card fade-in">💡 ${i}</div>`).join('')
-    : '<p style="font-size:.92rem;color:var(--muted)">Belum ada data insight.</p>';
-}
-
-function drawPieChart() {
-  const canvas = document.getElementById('pieChart');
-  const w = canvas.offsetWidth, h = 220;
-  if (!w) return;
-  const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, h);
-  if (!state.onboarding || !state.onboarding.categories) return;
-  const cats = state.onboarding.categories;
-  const vals = cats.map(c => getCatSpent(c.name));
-  const total = vals.reduce((s, v) => s + v, 0);
-  if (!total) {
-    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted');
-    ctx.font = '14px Outfit, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Belum ada data pengeluaran', w / 2, h / 2);
-    return;
-  }
-  // Brand-harmonized Cyan & Sunny Yellow palette
-  const colors = ['#0cc0df', '#ffde59', '#0891b2', '#f59e0b', '#38bdf8', '#10b981'];
-  const legendW = Math.min(160, Math.max(125, w * 0.42));
-  const cx = Math.max(76, (w - legendW) / 2);
-  const cy = h / 2;
-  const r = Math.max(42, Math.min(cx - 12, h / 2 - 14));
-  let startAngle = -Math.PI / 2;
-  vals.forEach((v, i) => {
-    if (!v) return;
-    const slice = v / total * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, startAngle, startAngle + slice);
-    ctx.fillStyle = colors[i % colors.length];
-    ctx.fill();
-    startAngle += slice;
-  });
-  // Donut hole for modern spatial feel
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
-  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--card-solid');
-  ctx.fill();
-
-  const lx = w - legendW + 8;
-  let ly = 26;
-  ctx.font = '600 12px Outfit, sans-serif';
-  ctx.textAlign = 'left';
-  cats.forEach((c, i) => {
-    if (!vals[i]) return;
-    ctx.fillStyle = colors[i % colors.length];
-    ctx.beginPath();
-    ctx.roundRect(lx, ly - 9, 11, 11, 3);
-    ctx.fill();
-    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text');
-    ctx.fillText(`${c.name} ${Math.round(vals[i] / total * 100)}%`, lx + 17, ly);
-    ly += 22;
-  });
-}
-
-/* =======================================================
-   AI CHAT HANDLER (ENTER LANGSUNG KIRIM)
-   ======================================================= */
-async function sendAIChatMessage() {
-  const inp = document.getElementById('aiChatPrompt');
-  const text = inp.value.trim();
-  if (!text) return;
-
-  const container = document.getElementById('chatBoxContainer');
-  const userDiv = document.createElement('div');
-  userDiv.className = 'msg-bubble msg-user fade-in';
-  userDiv.textContent = text;
-  container.appendChild(userDiv);
-  inp.value = '';
-  container.scrollTop = container.scrollHeight;
-
-  const loadingDiv = document.createElement('div');
-  loadingDiv.className = 'msg-bubble msg-ai fade-in italic';
-  loadingDiv.style.color = 'var(--muted)';
-  loadingDiv.textContent = 'SavingPocket AI sedang menganalisis...';
-  container.appendChild(loadingDiv);
-  container.scrollTop = container.scrollHeight;
-
-  try {
-    const dataBudget = (typeof state !== 'undefined' && state?.onboarding?.categories) ? state.onboarding.categories : [];
-    const dataTransaksi = (typeof state !== 'undefined' && state?.transactions) ? state.transactions : [];
-
-    const ringkasanBudget = dataBudget.length > 0
-      ? dataBudget.map(c => {
-          const terpakai = typeof getCatSpent === 'function' ? getCatSpent(c.name) : 0;
-          return `- Kategori ${c.name}: Budget Rp${(c.budget || 0).toLocaleString('id-ID')}, Terpakai: Rp${terpakai.toLocaleString('id-ID')}`;
-        }).join('\n')
-      : 'Belum ada budget yang diatur.';
-
-    const ringkasanTransaksi = dataTransaksi.length > 0
-      ? dataTransaksi.slice(0, 5).map(t => `- [${t.type === 'income' ? 'Pemasukan' : 'Pengeluaran'}] Kategori ${t.category || 'Umum'}: Rp${(t.amount || 0).toLocaleString('id-ID')} (${t.description || ''})`).join('\n')
-      : 'Belum ada riwayat transaksi.';
-
-    const systemContext = `
-Kamu adalah SavingPocket AI, seorang penasihat keuangan pribadi yang cerdas, ramah, dan santai (gunakan gaya bahasa kasual/anak muda seperti 'lu/gua').
-Tugasmu adalah menganalisis kondisi keuangan user dan memberikan saran investasi atau hemat yang relevan berdasarkan data nyata dari aplikasi mereka di bawah ini.
-
-BERIKUT ADALAH DATA KEUANGAN USER SAAT INI:
----
-[DATA BUDGET KATEGORI]
-${ringkasanBudget}
-
-[5 TRANSAKSI TERAKHIR]
-${ringkasanTransaksi}
----
-`;
-
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemContext: systemContext, userPrompt: text })
-    });
-
-    const data = await response.json();
-    container.removeChild(loadingDiv);
-
-    const aiDiv = document.createElement('div');
-    aiDiv.className = 'msg-bubble msg-ai fade-in';
-
-    if (data.candidates && data.candidates[0].content.parts[0].text) {
-      aiDiv.innerHTML = marked.parse(data.candidates[0].content.parts[0].text);
-    } else {
-      aiDiv.textContent = 'Format balasan tidak dikenali.';
-    }
-
-    container.appendChild(aiDiv);
-    container.scrollTop = container.scrollHeight;
-
-  } catch (error) {
-    if (container.contains(loadingDiv)) container.removeChild(loadingDiv);
-    const errDiv = document.createElement('div');
-    errDiv.className = 'msg-bubble msg-ai fade-in';
-    errDiv.style.color = 'var(--red)';
-    errDiv.textContent = 'Terjadi kesalahan jaringan saat menghubungi server lokal.';
-    container.appendChild(errDiv);
-    container.scrollTop = container.scrollHeight;
-  }
-}
-
-document.getElementById('aiChatForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  sendAIChatMessage();
-});
-
-document.getElementById('aiChatPrompt').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-    e.preventDefault();
-    sendAIChatMessage();
-  }
-});
-
-/* =======================================================
-   ALLOCATION FLOW (2-WAY: TAMBAH & TARIK KE UANG DINGIN)
-   ======================================================= */
-let currentSelectedAllocIdx = null;
-let currentAllocMode = 'add'; // 'add' | 'withdraw'
-
-function renderAllocationListModal() {
-  const available = getUnallocatedMoney();
-  const deficit = getBudgetDeficit();
-  const poolLabel = document.getElementById('allocPoolLabel');
-  const poolVal = document.getElementById('allocAvailablePool');
-  const poolBanner = document.getElementById('allocPoolBanner');
-
-  if (deficit > 0) {
-    poolLabel.textContent = 'Defisit Alokasi Budget:';
-    poolVal.textContent = fmt(deficit);
-    poolVal.style.color = 'var(--red)';
-    poolBanner.style.background = 'rgba(239, 68, 68, 0.1)';
-    poolBanner.style.borderColor = 'rgba(239, 68, 68, 0.3)';
-  } else {
-    poolLabel.textContent = 'Uang Dingin Tersedia:';
-    poolVal.textContent = fmt(available);
-    poolVal.style.color = 'var(--cyan-dark)';
-    poolBanner.style.background = 'var(--cyan-soft)';
-    poolBanner.style.borderColor = 'var(--border)';
-  }
-
-  const container = document.getElementById('allocCategoryContainer');
-  if (!state.onboarding || !state.onboarding.categories.length) {
-    container.innerHTML = '<p style="color:var(--muted);font-size:.92rem;text-align:center;padding:1rem">Belum ada kategori budget.</p>';
-    return;
-  }
-
-  container.innerHTML = state.onboarding.categories.map((c, i) => {
-    const spent = getCatSpent(c.name);
-    const remaining = Math.max(0, (c.budget || 0) - spent);
-    return `
-    <div onclick="openAllocInputPopup(${i})" class="p-3.5 rounded-2xl flex justify-between items-center cursor-pointer transition" style="background:var(--bg);border:1.5px solid var(--border-subtle)">
-      <div class="flex flex-col">
-        <span class="font-bold text-base">${escapeHtml(c.name)}</span>
-        <span class="text-xs num-display" style="color:var(--muted)">Budget: ${fmt(c.budget)} • Sisa: ${fmt(remaining)}</span>
-      </div>
-      <span class="text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1" style="background:var(--cyan-soft);color:var(--cyan-dark)">Kelola <i data-lucide="chevron-right" style="width:14px;height:14px"></i></span>
-    </div>
-  `;
-  }).join('');
-  if (window.lucide) lucide.createIcons();
-}
-
-document.getElementById('btnTriggerAllocation').onclick = () => {
-  renderAllocationListModal();
-  openModal('allocationModal');
-};
-
-document.getElementById('allocOpenBudgetManage').onclick = () => {
-  closeModal('allocationModal');
-  setTimeout(() => document.getElementById('btnEditBudget').click(), 200);
-};
-
-function setAllocMode(mode) {
-  currentAllocMode = mode;
-  const btnAdd = document.getElementById('btnAllocModeAdd');
-  const btnWithdraw = document.getElementById('btnAllocModeWithdraw');
-  const confirmBtn = document.getElementById('btnConfirmAllocInput');
-  const errorEl = document.getElementById('allocInputError');
-  errorEl.classList.add('hidden');
-
-  if (mode === 'add') {
-    btnAdd.className = 'btn btn-primary btn-sm';
-    btnWithdraw.className = 'btn btn-outline btn-sm';
-    confirmBtn.textContent = 'Tambah Alokasi';
-  } else {
-    btnAdd.className = 'btn btn-outline btn-sm';
-    btnWithdraw.className = 'btn btn-yellow btn-sm';
-    confirmBtn.textContent = 'Tarik ke Uang Dingin';
-  }
-
-  if (currentSelectedAllocIdx !== null && state.onboarding && state.onboarding.categories[currentSelectedAllocIdx]) {
-    const cat = state.onboarding.categories[currentSelectedAllocIdx];
-    const spent = getCatSpent(cat.name);
-    const remaining = Math.max(0, (cat.budget || 0) - spent);
-    const pool = getUnallocatedMoney();
-    document.getElementById('allocInputMeta').textContent = mode === 'add'
-      ? `Budget: ${fmt(cat.budget)} • Uang Dingin tersedia: ${fmt(pool)}`
-      : `Budget: ${fmt(cat.budget)} • Sisa bisa ditarik: ${fmt(remaining)}`;
-  }
-}
-
-document.getElementById('btnAllocModeAdd').onclick = () => setAllocMode('add');
-document.getElementById('btnAllocModeWithdraw').onclick = () => setAllocMode('withdraw');
-
-function openAllocInputPopup(idx) {
-  currentSelectedAllocIdx = idx;
-  const cat = state.onboarding.categories[idx];
-  document.getElementById('allocInputTitle').textContent = `Atur Alokasi: ${cat.name}`;
-  document.getElementById('allocTargetAmount').value = '';
-  document.getElementById('allocInputError').classList.add('hidden');
-
-  // Jika uang dingin 0 (atau defisit), otomatis arahkan ke mode tarik budget
-  setAllocMode(getUnallocatedMoney() > 0 ? 'add' : 'withdraw');
-
-  closeModal('allocationModal');
-  setTimeout(() => openModal('allocInputModal'), 200);
-}
-
-window.applyAllocPercentage = function (pct) {
-  const errorEl = document.getElementById('allocInputError');
-  if (currentSelectedAllocIdx === null || !state.onboarding || !state.onboarding.categories[currentSelectedAllocIdx]) return;
-  const cat = state.onboarding.categories[currentSelectedAllocIdx];
-  const base = currentAllocMode === 'add'
-    ? getUnallocatedMoney()
-    : Math.max(0, (cat.budget || 0) - getCatSpent(cat.name));
-
-  if (base <= 0) {
-    errorEl.textContent = currentAllocMode === 'add'
-      ? 'Tidak ada uang dingin tersisa untuk dialokasikan.'
-      : 'Tidak ada sisa budget yang dapat ditarik dari kategori ini.';
-    errorEl.classList.remove('hidden');
-    return;
-  }
-  const calculatedAmount = Math.round(base * (pct / 100));
-  document.getElementById('allocTargetAmount').value = 'Rp ' + calculatedAmount.toLocaleString('id-ID');
-  errorEl.classList.add('hidden');
-};
-
-document.getElementById('allocTargetAmount').addEventListener('input', function () {
-  let v = this.value.replace(/\D/g, '');
-  this.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-});
-
-document.getElementById('btnConfirmAllocInput').onclick = () => {
-  const amt = parseRp(document.getElementById('allocTargetAmount').value);
-  const errorEl = document.getElementById('allocInputError');
-  if (currentSelectedAllocIdx === null || !state.onboarding || !state.onboarding.categories[currentSelectedAllocIdx]) return;
-  const cat = state.onboarding.categories[currentSelectedAllocIdx];
-
-  if (amt <= 0) {
-    errorEl.textContent = 'Masukkan nominal alokasi dana yang valid.';
-    errorEl.classList.remove('hidden');
-    return;
-  }
-
-  if (currentAllocMode === 'add') {
-    const available = getUnallocatedMoney();
-    if (amt > available) {
-      errorEl.textContent = 'Dana tidak mencukupi! Melebihi uang dingin yang tersedia.';
-      errorEl.classList.remove('hidden');
-      return;
-    }
-    cat.budget = (cat.budget || 0) + amt;
-  } else {
-    const spent = getCatSpent(cat.name);
-    const maxWithdraw = Math.max(0, (cat.budget || 0) - spent);
-    if (amt > maxWithdraw) {
-      errorEl.textContent = `Maksimal yang bisa ditarik adalah sisa budget belum terpakai (${fmt(maxWithdraw)}).`;
-      errorEl.classList.remove('hidden');
-      return;
-    }
-    cat.budget = Math.max(spent, (cat.budget || 0) - amt);
-  }
-
-  saveState();
-  closeModal('allocInputModal');
-  renderDashboard();
-};
-
-document.getElementById('btnCancelAllocInput').onclick = () => {
-  closeModal('allocInputModal');
-  setTimeout(() => {
-    renderAllocationListModal();
-    openModal('allocationModal');
-  }, 200);
-};
-document.getElementById('allocCancel').onclick = () => closeModal('allocationModal');
-
-/* =======================================================
-   TRANSACTION FLOW
-   ======================================================= */
-let currentTxTypeFlow = '';
-let pendingIncomeTx = null;
-const txAmountInput = document.getElementById('txAmount');
-txAmountInput.addEventListener('input', () => {
-  let v = txAmountInput.value.replace(/\D/g, '');
-  txAmountInput.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-});
-
-function openCategorySelection(type) {
-  const amt = parseRp(txAmountInput.value);
-  if (!amt || amt <= 0) {
-    document.getElementById('txWarning').textContent = 'Masukkan angka jumlah transaksi terlebih dahulu.';
-    return;
-  }
-  document.getElementById('txWarning').textContent = '';
-  currentTxTypeFlow = type;
-  document.getElementById('txModalTitle').textContent = type === 'income' ? 'Kategori Pemasukan' : 'Kategori Pengeluaran';
-  renderTxModalCategories();
-  openModal('txCategoryModal');
-}
-
-function renderTxModalCategories() {
-  const listContainer = document.getElementById('txModalCatList');
-  const cats = currentTxTypeFlow === 'income' ? state.incomeCategories : state.expenseCategories;
-
-  listContainer.innerHTML = cats.map((cat, idx) => `
-    <div class="flex items-center justify-between p-3 mb-2 rounded-2xl" style="background:var(--bg);border:1.5px solid var(--border-subtle)">
-      <div style="cursor:pointer; flex:1; font-weight:600;" onclick="selectTxCategory('${escapeHtml(cat)}')">
-        ${escapeHtml(cat)}
-      </div>
-      <div class="flex gap-1">
-        <button onclick="editTxPopupCat(${idx})" class="btn-icon" style="color:var(--muted)"><i data-lucide="edit-2" style="width:15px;height:15px"></i></button>
-        <button onclick="deleteTxPopupCat(${idx})" class="btn-icon" style="color:var(--red)"><i data-lucide="trash" style="width:15px;height:15px"></i></button>
-      </div>
-    </div>
-  `).join('');
-  lucide.createIcons();
-}
-
-document.getElementById('btnTriggerIncome').onclick = () => openCategorySelection('income');
-document.getElementById('btnTriggerExpense').onclick = () => openCategorySelection('expense');
-
-document.getElementById('btnSaveNewTxCat').onclick = () => {
-  const nameInput = document.getElementById('newTxCatName');
-  const name = nameInput.value.trim();
-  if (!name) return;
-  const exists = (currentTxTypeFlow === 'income' ? state.incomeCategories : state.expenseCategories)
-    .some(c => c.toLowerCase() === name.toLowerCase());
-  if (exists) {
-    nameInput.value = '';
-    if (currentTxTypeFlow === 'expense') selectTxCategory(state.expenseCategories.find(c => c.toLowerCase() === name.toLowerCase()));
-    return;
-  }
-  if (currentTxTypeFlow === 'income') {
-    state.incomeCategories.push(name);
-    saveState();
-    nameInput.value = '';
-    renderTxModalCategories();
-  } else {
-    closeModal('txCategoryModal');
-    const budgetInputStr = prompt(`Masukkan nominal budget bulanan untuk kategori "${name}" (Opsional, kosongkan jika belum diatur):`, '0');
-    const budgetAmt = budgetInputStr ? parseRp(budgetInputStr) : 0;
-
-    state.expenseCategories.push(name);
-    if (state.onboarding && state.onboarding.categories) {
-      state.onboarding.categories.push({ name: name, budget: budgetAmt });
-    }
-    saveState();
-    nameInput.value = '';
-    selectTxCategory(name);
-  }
-};
-
-window.deleteTxPopupCat = function (idx) {
-  if (currentTxTypeFlow === 'income') {
-    state.incomeCategories.splice(idx, 1);
-  } else {
-    const deletedName = state.expenseCategories[idx];
-    state.expenseCategories.splice(idx, 1);
-    if (state.onboarding && state.onboarding.categories) {
-      state.onboarding.categories = state.onboarding.categories.filter(c => c.name !== deletedName);
-    }
-  }
-  saveState();
-  renderTxModalCategories();
-  renderDashboard();
-};
-
-window.editTxPopupCat = function (idx) {
-  const cats = currentTxTypeFlow === 'income' ? state.incomeCategories : state.expenseCategories;
-  const oldName = cats[idx];
-  const newName = prompt('Ubah nama kategori:', oldName);
-  if (!newName || !newName.trim()) return;
-  const trimmed = newName.trim();
-  if (cats.some((c, i) => i !== idx && c.toLowerCase() === trimmed.toLowerCase())) return;
-
-  cats[idx] = trimmed;
-  if (currentTxTypeFlow === 'expense') {
-    if (state.onboarding && state.onboarding.categories) {
-      const matched = state.onboarding.categories.find(c => c.name === oldName);
-      if (matched) matched.name = trimmed;
-    }
-    state.transactions.forEach(t => {
-      if (t.type === 'expense' && t.category === oldName) t.category = trimmed;
-    });
-  } else {
-    state.transactions.forEach(t => {
-      if (t.type === 'income' && t.category === oldName) t.category = trimmed;
-    });
-  }
-  saveState();
-  renderTxModalCategories();
-  renderDashboard();
-};
-
-window.selectTxCategory = function (catName) {
-  const amt = parseRp(txAmountInput.value);
-  if (currentTxTypeFlow === 'expense') {
-    if (amt > getBalance()) {
-      document.getElementById('txWarning').textContent = 'Kapasitas uang tidak mencukupi!';
-      closeModal('txCategoryModal');
-      return;
-    }
-  }
-
-  const txObj = {
-    id: Date.now(),
-    type: currentTxTypeFlow,
-    amount: amt,
-    category: catName,
-    date: new Date().toISOString()
-  };
-
-  closeModal('txCategoryModal');
-  txAmountInput.value = '';
-
-  if (currentTxTypeFlow === 'income') {
-    pendingIncomeTx = txObj;
-    setTimeout(() => openModal('incomeQuestionModal'), 200);
-  } else {
-    state.transactions.unshift(txObj);
-    saveState();
-    renderTxList();
-    renderDashboard();
-  }
-};
-
-document.getElementById('btnIncomeNo').onclick = () => {
-  if (pendingIncomeTx) {
-    state.transactions.unshift(pendingIncomeTx);
-    saveState();
-    pendingIncomeTx = null;
-  }
-  closeModal('incomeQuestionModal');
-  renderTxList();
-  renderDashboard();
-};
-
-document.getElementById('btnIncomeYes').onclick = () => {
-  closeModal('incomeQuestionModal');
-  setTimeout(() => openModal('incomeWarningModal'), 200);
-};
-
-document.getElementById('btnIncomeResetCancel').onclick = () => {
-  closeModal('incomeWarningModal');
-  pendingIncomeTx = null;
-};
-
-document.getElementById('btnIncomeResetConfirm').onclick = () => {
-  if (!pendingIncomeTx) return;
-  const prevBalance = Math.max(0, getBalance());
-
-  state.unallocatedPoolOffset = 0;
-  state.transactions = [];
-
-  const originalOnboarding = state.onboarding && state.onboarding.raw
-    ? computeOnboardingResult(state.onboarding.raw)
-    : null;
-  if (originalOnboarding && originalOnboarding.categories) {
-    state.onboarding.categories = originalOnboarding.categories.map(c => ({ name: c.name, budget: c.budget }));
-  } else if (state.onboarding && state.onboarding.categories) {
-    state.onboarding.categories.forEach(cat => { cat.budget = 0; });
-  }
-
-  if (prevBalance > 0) {
-    state.transactions.push({
-      id: Date.now() - 1,
-      type: 'income',
-      amount: prevBalance,
-      category: 'Sisa Bulan Lalu',
-      date: new Date().toISOString()
-    });
-  }
-  state.transactions.unshift(pendingIncomeTx);
-  saveState();
-  pendingIncomeTx = null;
-
-  closeModal('incomeWarningModal');
-  renderDashboard();
-  renderTxList();
-};
-
-document.getElementById('txCatCancel').onclick = () => closeModal('txCategoryModal');
-
-function renderTxList() {
-  const search = document.getElementById('txSearch').value.toLowerCase();
-  const fType = document.getElementById('txFilterType').value;
-  let list = state.transactions.filter(t => {
-    if (fType !== 'all' && t.type !== fType) return false;
-    if (search && !t.category.toLowerCase().includes(search)) return false;
-    return true;
-  });
-  const container = document.getElementById('txListContainer');
-  if (!list.length) {
-    container.innerHTML = '<p style="text-align:center;color:var(--muted);padding:2rem">Belum ada catatan transaksi.</p>';
-    return;
-  }
-  container.innerHTML = list.map(t => {
-    const d = new Date(t.date);
-    const ds = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    const cls = t.type === 'income' ? 'color:var(--green)' : 'color:var(--red)';
-    const prefix = t.type === 'income' ? '+' : '−';
-    return `<div class="card fade-in" style="margin-bottom:.65rem;padding:1rem">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div>
-          <p class="num-display" style="font-weight:700;font-size:1.12rem;${cls}">${prefix} ${fmt(t.amount)}</p>
-          <p style="font-size:.85rem;color:var(--muted);margin-top:.15rem">${escapeHtml(t.category)} • ${ds}</p>
-        </div>
-        <div style="display:flex;gap:.25rem">
-          <button onclick="openEditTx(${t.id})" class="btn-icon" style="color:var(--muted)"><i data-lucide="edit" style="width:16px;height:16px"></i></button>
-          <button onclick="deleteTx(${t.id})" class="btn-icon" style="color:var(--muted)"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button>
-        </div>
-      </div>
-    </div>`;
-  }).join('');
-  lucide.createIcons();
-}
-
-document.getElementById('txSearch').oninput = renderTxList;
-document.getElementById('txFilterType').onchange = renderTxList;
-window.deleteTx = function (id) { state.transactions = state.transactions.filter(t => t.id !== id); saveState(); renderTxList(); renderDashboard(); };
-
-let editingId = null;
-window.openEditTx = function (id) {
-  editingId = id;
-  const tx = state.transactions.find(t => t.id === id);
-  if (!tx) return;
-  document.getElementById('editAmount').value = 'Rp ' + tx.amount.toLocaleString('id-ID');
-  const cats = tx.type === 'income' ? state.incomeCategories : state.expenseCategories;
-  document.getElementById('editCategory').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
-  document.getElementById('editCategory').value = tx.category;
-  openModal('editModal');
-};
-document.getElementById('editAmount').addEventListener('input', function () {
-  let v = this.value.replace(/\D/g, '');
-  this.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-});
-document.getElementById('editSave').onclick = () => {
-  const amt = parseRp(document.getElementById('editAmount').value);
-  if (!amt) return;
-  const tx = state.transactions.find(t => t.id === editingId);
-  if (tx) { tx.amount = amt; tx.category = document.getElementById('editCategory').value; }
-  saveState(); renderTxList(); renderDashboard(); closeModal('editModal');
-};
-document.getElementById('editCancel').onclick = () => closeModal('editModal');
-
-/* =======================================================
-   GOALS FLOW
-   ======================================================= */
-let activeGoalFundIdx = null;
-function renderGoals() {
-  const c = document.getElementById('goalsContainer');
-  if (!state.goals.length) {
-    c.innerHTML = '<p style="color:var(--muted);text-align:center;padding:2rem">Belum ada target tabungan.</p>';
-    return;
-  }
-  c.innerHTML = state.goals.map((g, i) => {
-    const pct = g.target > 0 ? Math.round(g.saved / g.target * 100) : 0;
-    return `<div class="card card-interactive fade-in" style="margin-bottom:.85rem">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700;font-size:1.08rem">${escapeHtml(g.name)}</span>
-        <button onclick="deleteGoal(${i})" class="btn-icon" style="color:var(--muted)"><i data-lucide="x" style="width:17px;height:17px"></i></button>
-      </div>
-      <p class="num-display" style="font-size:.9rem;color:var(--muted);margin-top:.2rem">${fmt(g.saved)} / ${fmt(g.target)} (${pct}%)</p>
-      <div class="progress-bar"><div class="fill" style="width:${Math.min(pct, 100)}%;background:linear-gradient(90deg, var(--cyan), var(--yellow))"></div></div>
-      <button class="btn btn-outline btn-sm" style="margin-top:.8rem" onclick="openAddFundPopup(${i})">+ Tambah Dana</button>
-    </div>`;
-  }).join('');
-  lucide.createIcons();
-}
-
-window.openAddFundPopup = function (idx) {
-  activeGoalFundIdx = idx;
-  document.getElementById('fundAmountInput').value = '';
-  openModal('addFundModal');
-};
-document.getElementById('fundAmountInput').addEventListener('input', function () {
-  let v = this.value.replace(/\D/g, '');
-  this.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-});
-document.getElementById('btnSaveFund').onclick = () => {
-  const amt = parseRp(document.getElementById('fundAmountInput').value);
-  if (amt <= 0 || activeGoalFundIdx === null) return;
-  const g = state.goals[activeGoalFundIdx];
-  if (g) { g.saved = Math.min(g.saved + amt, g.target); saveState(); renderGoals(); }
-  closeModal('addFundModal');
-};
-document.getElementById('btnCancelFund').onclick = () => closeModal('addFundModal');
-
-document.getElementById('btnAddGoal').onclick = () => openModal('goalModal');
-document.getElementById('goalCancel').onclick = () => closeModal('goalModal');
-document.getElementById('goalTarget').addEventListener('input', function () {
-  let v = this.value.replace(/\D/g, '');
-  this.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-});
-document.getElementById('goalSaved').addEventListener('input', function () {
-  let v = this.value.replace(/\D/g, '');
-  this.value = v ? 'Rp ' + parseInt(v).toLocaleString('id-ID') : '';
-});
-document.getElementById('goalSave').onclick = () => {
-  const name = document.getElementById('goalName').value.trim();
-  const target = parseRp(document.getElementById('goalTarget').value);
-  const saved = parseRp(document.getElementById('goalSaved').value);
-  if (!name || !target) return;
-  state.goals.push({ name, target, saved });
-  saveState(); renderGoals();
-  document.getElementById('goalName').value = '';
-  document.getElementById('goalTarget').value = '';
-  document.getElementById('goalSaved').value = '';
-  closeModal('goalModal');
-};
-window.deleteGoal = function (i) { state.goals.splice(i, 1); saveState(); renderGoals(); };
-
-/* =======================================================
-   SETTINGS & BUDGET MANAGEMENT
-   ======================================================= */
-let budgetTempCats = [];
-document.getElementById('btnEditBudget').onclick = () => {
-  budgetTempCats = state.onboarding.categories.map(c => ({ ...c, originalName: c.name }));
-  document.getElementById('budgetError').textContent = '';
-  renderCatRows(document.getElementById('budgetEditList'), budgetTempCats);
-  openModal('budgetModal');
-};
-document.getElementById('btnSettingsAddCat').onclick = () => {
-  budgetTempCats.push({ name: '', budget: 0, originalName: null });
-  renderCatRows(document.getElementById('budgetEditList'), budgetTempCats);
-};
-document.getElementById('budgetSave').onclick = () => {
-  collectCatRows(document.getElementById('budgetEditList'), budgetTempCats);
-  const cleaned = budgetTempCats.filter(c => c.name && c.name.trim().length);
-  if (!cleaned.length) { document.getElementById('budgetError').textContent = 'Minimal harus ada 1 kategori.'; return; }
-
-  const seenNames = new Set();
-  for (const c of cleaned) {
-    const lower = c.name.toLowerCase();
-    if (seenNames.has(lower)) {
-      document.getElementById('budgetError').textContent = `Nama kategori "${c.name}" duplikat. Gunakan nama unik.`;
-      return;
-    }
-    seenNames.add(lower);
-  }
-
-  cleaned.forEach(c => {
-    if (c.originalName && c.originalName !== c.name) {
-      state.transactions.forEach(t => {
-        if (t.type === 'expense' && t.category === c.originalName) t.category = c.name;
-      });
-    }
-  });
-
-  state.onboarding.categories = cleaned.map(c => ({ name: c.name, budget: c.budget }));
-  state.expenseCategories = [...new Set([...cleaned.map(c => c.name)])];
-  saveState(); renderDashboard(); closeModal('budgetModal');
-};
-document.getElementById('budgetCancel').onclick = () => closeModal('budgetModal');
-
-function renderSettingsProfile() {
-  const p = state.userProfile;
-  document.getElementById('settingsNameVal').textContent = p.name;
-  document.getElementById('settingsEmailVal').textContent = p.email;
-  document.getElementById('settingsPhoneVal').textContent = p.phone || '-';
-
-  const imgEl = document.getElementById('settingsAvatarImg');
-  const iconEl = document.getElementById('settingsAvatarIcon');
-  if (p.avatar) {
-    imgEl.src = p.avatar; imgEl.style.display = 'block'; iconEl.style.display = 'none';
-  } else {
-    imgEl.style.display = 'none'; iconEl.style.display = 'block';
-  }
-}
-
-document.getElementById('btnResetDataOnly').onclick = () => {
-  if (confirm('Apakah kamu yakin ingin melakukan Reset Data? Transaksi, kategori, target, dan budget akan dihapus, tetapi profil dan akun kamu tetap aman.')) {
-    state.transactions = [];
-    state.goals = [];
-    state.incomeCategories = ['Gaji', 'Jajan'];
-    state.expenseCategories = ['Makan', 'Bensin', 'Investasi', 'Dana Darurat'];
-    state.unallocatedPoolOffset = 0;
-    state.onboarding = null;
-    saveState();
-    initOnboarding();
-    document.getElementById('mainApp').classList.add('hidden');
-    document.getElementById('onboardingScreen').classList.remove('hidden');
-  }
-};
-
-document.getElementById('btnReplayTutorial').onclick = () => startTutorial();
-document.getElementById('btnLogout').onclick = () => { if (confirm('Apakah kamu ingin keluar (Logout)?')) location.reload(); };
-document.getElementById('btnDeleteAccount').onclick = () => openModal('deleteAccountModal');
-document.getElementById('btnCancelDeleteAccount').onclick = () => closeModal('deleteAccountModal');
-document.getElementById('btnConfirmDeleteAccount').onclick = () => { DB.clear(); location.reload(); };
-
-/* =======================================================
-   INTERACTIVE TUTORIAL TOUR
-   ======================================================= */
-const tutorialSteps = [
-  { el: '#pageDashboard', title: 'Dashboard Utama', desc: 'Semua informasi penting keuangan kamu langsung terlihat di sini.' },
-  { el: '#tourSaldo', title: 'Saldo Kamu', desc: 'Total kekayaan bersih / sisa uang kamu saat ini.' },
-  { el: '#tourUangDingin', title: 'Uang Dingin', desc: 'Dana segar yang belum dialokasikan ke pos budget tertentu.' },
-  { el: '#tourBudgetAman', title: 'Budget Aman', desc: 'Pantau batas pengeluaran tiap kategori agar tidak kebobolan.' },
-  { el: '#tourDiagram', title: 'Diagram Pengeluaran', desc: 'Visualisasi porsi pengeluaran bulanan dalam bentuk donut chart.' },
-  { el: '#navTransaction', title: 'Menu Transaksi', desc: 'Pindahkan ke halaman pencatatan transaksi masuk atau keluar.', action: () => { document.querySelector('[data-page="pageTransaction"]').click(); } },
-  { el: '#tourInputNominal', title: 'Input Nominal', desc: 'Ketik jumlah uang transaksi yang ingin dicatat.' },
-  { el: '#tourMinusBtn', title: 'Catat Pengeluaran', desc: 'Klik tombol minus untuk mencatat uang keluar.' },
-  { el: '#tourPlusBtn', title: 'Pilih Kategori', desc: 'Tentukan kategori pengeluaran atau tambah kategori baru.' },
-  { el: '#navGoals', title: 'Menu Target', desc: 'Beralih ke halaman impian dan target tabungan.', action: () => { document.querySelector('[data-page="pageGoals"]').click(); } },
-  { el: '#tourIsiTargetBtn', title: 'Isi Target Tabungan', desc: 'Buat target finansial kamu seperti membeli laptop atau dana liburan. Tutorial selesai! 🎉' }
-];
-
-let currentTutorialIdx = 0;
-let tutorialOverlayEl = null;
-
-function startTutorial() {
-  currentTutorialIdx = 0;
-  document.querySelector('[data-page="pageDashboard"]').click();
-  createTutorialOverlay();
-  renderTutorialStep();
-}
-
-function createTutorialOverlay() {
-  if (tutorialOverlayEl) tutorialOverlayEl.remove();
-  tutorialOverlayEl = document.createElement('div');
-  tutorialOverlayEl.className = 'tutorial-overlay';
-  document.body.appendChild(tutorialOverlayEl);
-}
-
-function renderTutorialStep() {
-  if (currentTutorialIdx >= tutorialSteps.length) { endTutorial(); return; }
-  const step = tutorialSteps[currentTutorialIdx];
-  if (step.action) step.action();
-
-  document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
-  const targetEl = document.querySelector(step.el);
-  if (targetEl) {
-    targetEl.classList.add('tutorial-highlight');
-    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
-  tutorialOverlayEl.innerHTML = `
-    <div style="pointer-events: none"></div>
-    <div class="tutorial-card">
-      <h3 style="font-weight:700;font-size:1.25rem;margin-bottom:0.5rem">${step.title}</h3>
-      <p style="color:var(--muted);font-size:0.95rem;margin-bottom:1.25rem">${step.desc}</p>
-      <div style="display:flex;gap:.5rem">
-        <button class="btn btn-outline btn-sm" style="flex:1" onclick="skipTutorial()">Skip Tutorial</button>
-        <button class="btn btn-primary btn-sm" style="flex:1" onclick="nextTutorialStep()">${currentTutorialIdx === tutorialSteps.length - 1 ? 'Selesai' : 'Lanjut'}</button>
-      </div>
-    </div>
-  `;
-}
-
-window.nextTutorialStep = function () { currentTutorialIdx++; renderTutorialStep(); };
-window.skipTutorial = function () { endTutorial(); };
-
-function endTutorial() {
-  document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
-  if (tutorialOverlayEl) { tutorialOverlayEl.remove(); tutorialOverlayEl = null; }
-}
-
-/* =======================================================
-   THEME & INITIALIZATION
-   ======================================================= */
-function applyTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : '';
-  state.theme = dark ? 'dark' : 'light';
-  const toggleBtn = document.getElementById('darkToggle');
-  toggleBtn.innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}" style="width:19px;height:19px"></i>`;
-  if (window.lucide) lucide.createIcons();
-  saveState();
-  if (state.onboarding) drawPieChart();
-}
-
-document.getElementById('darkToggle').onclick = () => applyTheme(document.documentElement.dataset.theme !== 'dark');
-if (state.theme === 'dark') applyTheme(true);
-
-migrateLegacyRollover();
-if (state.onboarding) { showApp(); } else { initOnboarding(); }
-lucide.createIcons();
+  <script type="module">
+    import { initAppShell } from '/src/ui/appController.js';
+    import { initAuthSystem } from '/src/ui/authController.js';
+    initAppShell();
+    initAuthSystem();
   </script>
 </body>
 </html>
