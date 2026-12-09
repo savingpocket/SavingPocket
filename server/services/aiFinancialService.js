@@ -383,7 +383,7 @@ async function callGeminiModel({ apiKey, model, systemInstruction, contents }) {
       contents,
       generationConfig: {
         temperature: 0.4,
-        maxOutputTokens: 1200
+        maxOutputTokens: 4096
       }
     })
   });
@@ -451,14 +451,18 @@ async function handleFinancialChat({ uid, idToken, userPrompt }) {
     throw err;
   }
 
+  const candidate = result.data?.candidates?.[0];
   const replyText =
-    result.data?.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || '')
+    candidate?.content?.parts
+      ?.filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text)
       .join('')
       .trim() || '';
 
   if (!replyText) {
-    const err = new Error('Asisten AI tidak mengembalikan teks jawaban.');
+    const finishReason = candidate?.finishReason;
+    const reasonHint = finishReason ? ` (alasan: ${finishReason})` : '';
+    const err = new Error(`Asisten AI tidak mengembalikan teks jawaban${reasonHint}.`);
     err.status = 502;
     throw err;
   }
