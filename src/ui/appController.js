@@ -342,6 +342,46 @@ function applySkeleton(loading = true) {
 /* =======================================================
    CENTRALIZED DYNAMIC BUDGET ALLOCATION EDITOR COMPONENT
    ======================================================= */
+const editorExpandedIndexMap = new WeakMap();
+
+function getCategoryIconName(cat) {
+  const name = String(cat?.name || '').toLowerCase();
+  const type = String(cat?.categoryType || '').toLowerCase();
+  if (cat?.isFixedHousing || type === 'housing' || name.includes('kos') || name.includes('kontrak') || name.includes('apartemen') || name.includes('sewa')) {
+    return 'home';
+  }
+  if (name.includes('makan') || name.includes('jajan') || name.includes('kopi') || name.includes('minum')) {
+    return 'utensils';
+  }
+  if (name.includes('bensin') || name.includes('transport') || name.includes('ojek') || name.includes('parkir')) {
+    return 'car';
+  }
+  if (type === 'investment' || name.includes('invest') || name.includes('saham') || name.includes('reksa') || name.includes('emas')) {
+    return 'trending-up';
+  }
+  if (type === 'emergency' || name.includes('darurat')) {
+    return 'shield-check';
+  }
+  if (name.includes('listrik') || name.includes('wifi') || name.includes('internet') || name.includes('pulsa')) {
+    return 'zap';
+  }
+  if (name.includes('galon') || name.includes('air')) {
+    return 'droplet';
+  }
+  if (name.includes('laundry') || name.includes('cuci') || name.includes('baju')) {
+    return 'shirt';
+  }
+  if (type === 'savings' || name.includes('tabung') || name.includes('target')) {
+    return 'piggy-bank';
+  }
+  return 'wallet';
+}
+
+function setEditorExpandedIndex(listContainerEl, idx) {
+  if (!listContainerEl) return;
+  editorExpandedIndexMap.set(listContainerEl, idx);
+}
+
 function renderDynamicBudgetEditor({
   income,
   categories,
@@ -353,26 +393,65 @@ function renderDynamicBudgetEditor({
   const evalRes = evaluateAllocation(income, categories);
   const working = evalRes.categories.map((c) => ({ ...c }));
 
-  // Render live allocation summary & over-allocation controls
-  if (summaryContainerEl) {
-    const barPct = Math.min(100, evalRes.totalPercentage);
-    const barColor = evalRes.isOverAllocated
-      ? 'var(--red)'
-      : evalRes.totalPercentage >= 95
-        ? 'var(--yellow-dark)'
-        : 'var(--cyan)';
+  let expandedIdx = editorExpandedIndexMap.has(listContainerEl)
+    ? editorExpandedIndexMap.get(listContainerEl)
+    : null;
+  if (expandedIdx !== null && (expandedIdx < 0 || expandedIdx >= working.length)) {
+    expandedIdx = null;
+    editorExpandedIndexMap.set(listContainerEl, null);
+  }
 
-    const warningHtml = evalRes.isOverAllocated
-      ? `<div class="alloc-warning-box">
-           <div style="font-weight:700;color:var(--red);margin-bottom:0.35rem">⚠️ Alokasi Melebihi 100% Pemasukan</div>
-           <p style="margin-bottom:0.6rem;line-height:1.45">${escapeHtml(evalRes.warningMessage)}</p>
+  // Render simplified 2-column summary, clean progress bar, concise warning & secondary composition
+  if (summaryContainerEl) {
+    const isOver = evalRes.isOverAllocated;
+    const isBalanced = !isOver && evalRes.income > 0 && evalRes.remainingAmount === 0;
+    const rawPct = evalRes.income > 0 ? (evalRes.totalAmount / evalRes.income) * 100 : 0;
+
+    let progressBarHtml = '';
+    if (isOver && evalRes.totalAmount > 0) {
+      const baseRatio = Math.max(55, Math.min(88, Math.round((evalRes.income / evalRes.totalAmount) * 100)));
+      const overflowRatio = 100 - baseRatio;
+      progressBarHtml = `
+        <div class="alloc-bar-fill is-over-base" style="width:${baseRatio}%"></div>
+        <div class="alloc-bar-overflow" style="width:${overflowRatio}%"></div>
+      `;
+    } else {
+      const fillWidth = Math.max(0, Math.min(100, rawPct));
+      progressBarHtml = `
+        <div class="alloc-bar-fill ${isBalanced ? 'is-balanced' : ''}" style="width:${fillWidth}%"></div>
+      `;
+    }
+
+    const statusPillHtml = isOver
+      ? `<span class="alloc-status-pill is-over">Lebih ${fmt(evalRes.excessAmount)}</span>`
+      : isBalanced
+        ? `<span class="alloc-status-pill is-balanced">Seimbang</span>`
+        : `<span class="alloc-status-pill is-safe">Sisa ${fmt(evalRes.remainingAmount)}</span>`;
+
+    const warningHtml = isOver
+      ? `<div class="alloc-warning-card">
+           <div class="alloc-warning-head">
+             <span class="alloc-warning-title">
+               <i data-lucide="alert-circle" style="width:16px;height:16px"></i>
+               Budget melebihi pemasukan
+             </span>
+             <span class="alloc-warning-excess">${fmt(evalRes.excessAmount)}</span>
+           </div>
+           <p class="alloc-warning-desc">
+             ${
+               evalRes.canAutoRebalance
+                 ? `Kurangi alokasi sebesar <strong>${fmt(evalRes.excessAmount)}</strong> agar budget kembali seimbang.`
+                 : `Kategori terkunci melebihi pemasukan. Buka kunci atau kurangi salah satu kategori terkunci.`
+             }
+           </p>
            ${
              evalRes.canAutoRebalance
-               ? `<div style="display:flex;flex-wrap:wrap;gap:0.45rem">
-                    <button type="button" class="btn btn-primary btn-sm" data-rebalance="proportional" style="flex:1;min-width:150px">Sesuaikan Proporsional</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-rebalance="priority" style="flex:1;min-width:150px">Sesuaikan Prioritas</button>
-                  </div>`
-               : `<p style="font-size:0.8rem;color:var(--red);font-weight:600">Buka kunci (🔓) atau kurangi salah satu kategori terkunci agar total kembali ≤ 100%.</p>`
+               ? `<div class="alloc-warning-actions">
+                    <button type="button" class="btn btn-primary btn-sm" data-rebalance="proportional">Sesuaikan Otomatis</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-action="manual-adjust">Atur Manual</button>
+                  </div>
+                  <button type="button" class="alloc-priority-link" data-rebalance="priority">Sesuaikan berdasarkan urutan prioritas</button>`
+               : ''
            }
          </div>`
       : '';
@@ -382,32 +461,42 @@ function renderDynamicBudgetEditor({
       : '';
 
     summaryContainerEl.innerHTML = `
-      <div class="alloc-summary-box ${evalRes.isOverAllocated ? 'is-over' : ''}">
-        <div class="alloc-summary-grid">
-          <div class="alloc-metric">
-            <span class="alloc-metric-lbl">Pemasukan</span>
-            <span class="alloc-metric-val num-display">${fmt(evalRes.income)}</span>
+      <div class="alloc-panel">
+        <div class="alloc-summary-pair">
+          <div class="alloc-stat-card">
+            <span class="alloc-stat-lbl">Total Pemasukan</span>
+            <span class="alloc-stat-val num-display">${fmt(evalRes.income)}</span>
           </div>
-          <div class="alloc-metric">
-            <span class="alloc-metric-lbl">Dialokasikan</span>
-            <span class="alloc-metric-val num-display" style="color:${evalRes.isOverAllocated ? 'var(--red)' : 'var(--cyan-dark)'}">
-              ${evalRes.totalPercentage}% (${fmt(evalRes.totalAmount)})
+          <div class="alloc-stat-card ${isOver ? 'is-over' : 'is-allocated'}">
+            <span class="alloc-stat-lbl">Total Alokasi</span>
+            <span class="alloc-stat-val num-display">${fmt(evalRes.totalAmount)}</span>
+          </div>
+        </div>
+
+        <div class="alloc-progress-card ${isOver ? 'is-over' : ''}">
+          <div class="alloc-progress-head">
+            <span class="alloc-progress-title">Status Alokasi</span>
+            ${statusPillHtml}
+          </div>
+          <div class="alloc-bar-track" role="progressbar" aria-valuenow="${Math.round(evalRes.totalPercentage)}" aria-valuemin="0" aria-valuemax="100">
+            ${progressBarHtml}
+          </div>
+          <div class="alloc-progress-foot num-display">
+            <span>${fmt(evalRes.totalAmount)} dialokasikan</span>
+            <span>Maks ${fmt(evalRes.income)}</span>
+          </div>
+          <div class="alloc-composition-row" title="Komposisi alokasi berdasarkan kategori terkunci dan fleksibel">
+            <span class="alloc-comp-item">
+              <span class="alloc-comp-dot is-locked"></span>
+              Alokasi Terkunci <span class="alloc-comp-val">${evalRes.lockedPercentage}%</span>
+            </span>
+            <span class="alloc-comp-item">
+              <span class="alloc-comp-dot is-flex"></span>
+              Alokasi Fleksibel <span class="alloc-comp-val">${evalRes.adjustablePercentage}%</span>
             </span>
           </div>
-          <div class="alloc-metric">
-            <span class="alloc-metric-lbl">Sisa Kapasitas</span>
-            <span class="alloc-metric-val num-display" style="color:${evalRes.isOverAllocated ? 'var(--red)' : 'var(--green)'}">
-              ${evalRes.remainingPercentage}% (${fmt(evalRes.remainingAmount)})
-            </span>
-          </div>
         </div>
-        <div class="progress-bar" style="margin-top:0.25rem">
-          <div class="fill" style="width:${barPct}%;background:${barColor}"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--muted);margin-top:0.35rem">
-          <span>🔒 Terkunci: ${evalRes.lockedPercentage}%</span>
-          <span>🔓 Kapasitas Fleksibel: ${evalRes.availableForAdjustablePct}%</span>
-        </div>
+
         ${warningHtml}
         ${explanationHtml}
       </div>
@@ -420,47 +509,153 @@ function renderDynamicBudgetEditor({
         onChange(result.categories, result.explanation);
       };
     });
+
+    const manualBtn = summaryContainerEl.querySelector('[data-action="manual-adjust"]');
+    if (manualBtn) {
+      manualBtn.onclick = () => {
+        const firstFlexIdx = working.findIndex((c) => !c.locked);
+        const targetIdx = firstFlexIdx >= 0 ? firstFlexIdx : 0;
+        if (working.length) {
+          setEditorExpandedIndex(listContainerEl, targetIdx);
+          renderDynamicBudgetEditor({
+            income,
+            categories: working,
+            summaryContainerEl,
+            listContainerEl,
+            explanation,
+            onChange
+          });
+          const targetRow = listContainerEl.querySelector(`.dyn-cat-card[data-idx="${targetIdx}"]`);
+          const amtInput = targetRow?.querySelector('.cat-amount');
+          targetRow?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          amtInput?.focus();
+          amtInput?.select();
+        }
+      };
+    }
   }
 
-  // Render category rows with Name, Lock toggle, %, Rp, and Delete
+  // Render scannable category allocation list (collapsed by default; expand to edit details)
   if (!working.length) {
-    listContainerEl.innerHTML = '<p style="color:var(--muted);font-size:.95rem;padding:.5rem 0">Belum ada kategori. Tambahkan minimal satu.</p>';
+    listContainerEl.innerHTML = '<p style="color:var(--muted);font-size:.92rem;padding:.6rem 0;text-align:center">Belum ada kategori. Tambahkan minimal satu.</p>';
+    if (window.lucide) window.lucide.createIcons();
     return evalRes;
   }
 
-  listContainerEl.innerHTML = working.map((c, i) => `
-    <div class="dyn-cat-row ${c.locked ? 'is-locked' : ''}" data-idx="${i}">
-      <div class="dyn-cat-top">
-        <input type="text" class="input-field cat-name" placeholder="Nama kategori" value="${escapeHtml(c.name)}" style="flex:1;min-height:2.4rem;padding:0.45rem 0.75rem">
-        <button type="button" class="lock-pill-btn ${c.locked ? 'locked' : ''}" data-lock="${i}" title="Kunci kategori agar tidak berubah otomatis">
-          ${c.locked ? '🔒 Prioritas' : '🔓 Fleksibel'}
-        </button>
-        <button type="button" class="btn-icon cat-del" data-del="${i}" style="color:var(--red)" aria-label="Hapus kategori">
-          <i data-lucide="trash-2" style="width:16px;height:16px"></i>
-        </button>
-      </div>
-      <div class="dyn-cat-bottom">
-        <div class="dyn-pct-wrap">
-          <input type="number" step="0.5" min="0" max="100" class="input-field cat-pct num-display" data-pct="${i}" value="${c.percentage}" style="min-height:2.35rem;padding:0.4rem 0.5rem">
-          <span class="dyn-pct-suffix">%</span>
+  const maxPriority = Math.max(working.length, 5);
+  const priorityOptions = (currentPriority) => Array.from({ length: maxPriority }, (_, k) => {
+    const val = k + 1;
+    return `<option value="${val}"${Number(currentPriority) === val ? ' selected' : ''}>Prioritas ${val}</option>`;
+  }).join('');
+
+  listContainerEl.innerHTML = working.map((c, i) => {
+    const isExpanded = expandedIdx === i;
+    const iconName = getCategoryIconName(c);
+    const displayName = c.name ? escapeHtml(c.name) : 'Kategori Baru';
+
+    return `
+      <div class="dyn-cat-card ${c.locked ? 'is-locked' : ''} ${isExpanded ? 'is-expanded' : ''}" data-idx="${i}">
+        <div class="dyn-cat-header" data-toggle-cat="${i}" role="button" tabindex="0" aria-expanded="${isExpanded ? 'true' : 'false'}">
+          <div class="dyn-cat-left">
+            <div class="dyn-cat-icon">
+              <i data-lucide="${iconName}" style="width:18px;height:18px"></i>
+            </div>
+            <div class="dyn-cat-meta">
+              <span class="dyn-cat-title">${displayName}</span>
+              <span class="dyn-cat-status">
+                <i data-lucide="${c.locked ? 'lock' : 'unlock'}" style="width:11px;height:11px"></i>
+                ${c.locked ? 'Terkunci' : 'Fleksibel'}
+              </span>
+            </div>
+          </div>
+          <div class="dyn-cat-right">
+            <span class="dyn-cat-nominal">${fmt(c.amount)}</span>
+            <button type="button" class="dyn-cat-edit-btn" data-edit-btn="${i}" aria-label="Ubah ${displayName}">
+              <i data-lucide="${isExpanded ? 'chevron-up' : 'pencil'}" style="width:15px;height:15px"></i>
+            </button>
+          </div>
         </div>
-        <input type="text" class="input-field cat-amount num-display" data-amt="${i}" inputmode="numeric" placeholder="Rp 0" value="Rp ${Math.round(c.amount || 0).toLocaleString('id-ID')}" style="min-height:2.35rem;padding:0.4rem 0.75rem;font-weight:700">
+
+        <div class="dyn-cat-drawer">
+          <div>
+            <label class="dyn-field-lbl">Nama Kategori</label>
+            <input type="text" class="input-field cat-name" placeholder="Contoh: Makan, Kos, Investasi" value="${escapeHtml(c.name)}" style="min-height:2.45rem;padding:0.45rem 0.75rem;font-size:0.92rem">
+          </div>
+
+          <div class="dyn-drawer-grid">
+            <div>
+              <label class="dyn-field-lbl">Nominal Alokasi</label>
+              <input type="text" class="input-field cat-amount num-display" data-amt="${i}" inputmode="numeric" placeholder="Rp 0" value="Rp ${Math.round(c.amount || 0).toLocaleString('id-ID')}" style="min-height:2.45rem;padding:0.45rem 0.75rem;font-weight:700;font-size:0.94rem">
+            </div>
+            <div>
+              <label class="dyn-field-lbl">Persentase</label>
+              <div class="dyn-pct-wrap">
+                <input type="number" step="0.5" min="0" max="100" class="input-field cat-pct num-display" data-pct="${i}" value="${c.percentage}" style="min-height:2.45rem;padding:0.45rem 0.5rem;font-size:0.92rem">
+                <span class="dyn-pct-suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dyn-drawer-controls">
+            <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap">
+              <label class="dyn-priority-wrap">
+                <select class="dyn-priority-select cat-priority" data-priority="${i}" aria-label="Prioritas kategori">
+                  ${priorityOptions(c.priority)}
+                </select>
+              </label>
+              <button type="button" class="lock-pill-btn ${c.locked ? 'locked' : ''}" data-lock="${i}" title="Kunci kategori agar tidak berubah otomatis">
+                <i data-lucide="${c.locked ? 'lock' : 'unlock'}" style="width:12px;height:12px"></i>
+                ${c.locked ? 'Terkunci' : 'Fleksibel'}
+              </button>
+            </div>
+            <button type="button" class="dyn-del-btn cat-del" data-del="${i}" aria-label="Hapus kategori">
+              <i data-lucide="trash-2" style="width:13px;height:13px"></i>
+              Hapus
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   if (window.lucide) window.lucide.createIcons();
 
-  listContainerEl.querySelectorAll('.dyn-cat-row').forEach((row) => {
-    const idx = parseInt(row.dataset.idx, 10);
-    const nameInput = row.querySelector('.cat-name');
-    const pctInput = row.querySelector('.cat-pct');
-    const amtInput = row.querySelector('.cat-amount');
-    const lockBtn = row.querySelector('[data-lock]');
-    const delBtn = row.querySelector('[data-del]');
+  listContainerEl.querySelectorAll('.dyn-cat-card').forEach((card) => {
+    const idx = parseInt(card.dataset.idx, 10);
+    const header = card.querySelector('[data-toggle-cat]');
+    const nameInput = card.querySelector('.cat-name');
+    const titleEl = card.querySelector('.dyn-cat-title');
+    const pctInput = card.querySelector('.cat-pct');
+    const amtInput = card.querySelector('.cat-amount');
+    const prioritySelect = card.querySelector('.cat-priority');
+    const lockBtn = card.querySelector('[data-lock]');
+    const delBtn = card.querySelector('[data-del]');
+
+    const toggleExpand = () => {
+      const nextExpanded = expandedIdx === idx ? null : idx;
+      setEditorExpandedIndex(listContainerEl, nextExpanded);
+      renderDynamicBudgetEditor({
+        income,
+        categories: working,
+        summaryContainerEl,
+        listContainerEl,
+        explanation,
+        onChange
+      });
+    };
+
+    header.addEventListener('click', toggleExpand);
+    header.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleExpand();
+      }
+    });
 
     nameInput.addEventListener('input', () => {
       working[idx].name = nameInput.value;
+      if (categories[idx]) categories[idx].name = nameInput.value;
+      if (titleEl) titleEl.textContent = nameInput.value.trim() || 'Kategori Baru';
     });
 
     pctInput.addEventListener('change', () => {
@@ -478,12 +673,19 @@ function renderDynamicBudgetEditor({
       onChange(updated.categories, '');
     });
 
+    prioritySelect.addEventListener('change', () => {
+      const nextPriority = parseInt(prioritySelect.value, 10) || idx + 1;
+      const nextCats = working.map((item, k) => (k === idx ? { ...item, priority: nextPriority } : item));
+      onChange(nextCats, '');
+    });
+
     lockBtn.onclick = () => {
       const updated = toggleCategoryLock(income, working, idx);
       onChange(updated.categories, '');
     };
 
     delBtn.onclick = () => {
+      setEditorExpandedIndex(listContainerEl, null);
       const next = working.filter((_, k) => k !== idx);
       onChange(next, '');
     };
@@ -680,6 +882,7 @@ function showCategoryReview() {
   const initialEval = buildInitialDynamicBudget(structured);
   obComputedCategories = initialEval.categories;
   obReviewExplanation = '';
+  setEditorExpandedIndex(document.getElementById('obCatList'), null);
 
   document.getElementById('obStepLabel').textContent = 'Langkah terakhir — Alokasi Budget Dinamis';
   document.getElementById('obProgressFill').style.width = '100%';
@@ -703,7 +906,10 @@ document.getElementById('obAddCatRow').onclick = () => {
     locked: false,
     priority: obComputedCategories.length + 1
   });
+  const obListEl = document.getElementById('obCatList');
+  setEditorExpandedIndex(obListEl, obComputedCategories.length - 1);
   renderOnboardingBudgetReview();
+  obListEl?.querySelector(`.dyn-cat-card[data-idx="${obComputedCategories.length - 1}"] .cat-name`)?.focus();
 };
 
 document.getElementById('obReviewBack').onclick = () => {
@@ -1830,6 +2036,7 @@ document.getElementById('btnEditBudget').onclick = () => {
   budgetTempCats = (state.onboarding.categories || []).map((c) => ({ ...c, originalName: c.name }));
   budgetModalExplanation = '';
   document.getElementById('budgetError').textContent = '';
+  setEditorExpandedIndex(document.getElementById('budgetEditList'), null);
   renderBudgetModalEditor();
   openModal('budgetModal');
 };
@@ -1844,7 +2051,10 @@ document.getElementById('btnSettingsAddCat').onclick = () => {
     priority: budgetTempCats.length + 1,
     originalName: null
   });
+  const listEl = document.getElementById('budgetEditList');
+  setEditorExpandedIndex(listEl, budgetTempCats.length - 1);
   renderBudgetModalEditor();
+  listEl?.querySelector(`.dyn-cat-card[data-idx="${budgetTempCats.length - 1}"] .cat-name`)?.focus();
 };
 
 document.getElementById('budgetSave').onclick = async () => {
@@ -1948,42 +2158,102 @@ if (btnUploadAvatar && avatarFileInput) {
   };
 }
 
-document.getElementById('btnResetDataOnly').onclick = async () => {
-  if (!confirm('Apakah kamu yakin ingin melakukan Reset Data? Transaksi, kategori, target, dan budget akan dihapus dari Firestore, tetapi profil dan akun kamu tetap aman.')) {
-    return;
+document.getElementById('btnResetDataOnly').onclick = () => {
+  const errEl = document.getElementById('resetDataError');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
   }
+  openModal('resetDataModal');
+  if (window.lucide) window.lucide.createIcons();
+};
+
+document.getElementById('btnCancelResetData').onclick = () => closeModal('resetDataModal');
+document.getElementById('btnConfirmResetData').onclick = async () => {
+  const confirmBtn = document.getElementById('btnConfirmResetData');
+  const errEl = document.getElementById('resetDataError');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+  confirmBtn.disabled = true;
+  const origLabel = confirmBtn.textContent;
+  confirmBtn.textContent = 'Mereset...';
   try {
     const cleared = await persistResetFinancialData();
     hydrateStateFromServer(cleared);
     renderChatHistory();
+    closeModal('resetDataModal');
     initOnboarding();
   } catch (err) {
-    alert(err.message || 'Gagal mereset data.');
+    if (errEl) {
+      errEl.textContent = err.message || 'Gagal mereset data.';
+      errEl.classList.remove('hidden');
+    }
+  } finally {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = origLabel;
   }
 };
 
 document.getElementById('btnReplayTutorial').onclick = () => startTutorial();
-document.getElementById('btnLogout').onclick = async () => {
-  if (confirm('Apakah kamu ingin keluar (Logout)?')) {
+
+document.getElementById('btnLogout').onclick = () => {
+  openModal('logoutModal');
+  if (window.lucide) window.lucide.createIcons();
+};
+document.getElementById('btnCancelLogout').onclick = () => closeModal('logoutModal');
+document.getElementById('btnConfirmLogout').onclick = async () => {
+  const btn = document.getElementById('btnConfirmLogout');
+  btn.disabled = true;
+  const origLabel = btn.textContent;
+  btn.textContent = 'Keluar...';
+  try {
+    closeModal('logoutModal');
     if (typeof window.spLogout === 'function') {
       await window.spLogout();
     } else {
       location.reload();
     }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origLabel;
   }
 };
 
-document.getElementById('btnDeleteAccount').onclick = () => openModal('deleteAccountModal');
+document.getElementById('btnDeleteAccount').onclick = () => {
+  const errEl = document.getElementById('deleteAccountError');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+  openModal('deleteAccountModal');
+  if (window.lucide) window.lucide.createIcons();
+};
 document.getElementById('btnCancelDeleteAccount').onclick = () => closeModal('deleteAccountModal');
 document.getElementById('btnConfirmDeleteAccount').onclick = async () => {
+  const btn = document.getElementById('btnConfirmDeleteAccount');
+  const errEl = document.getElementById('deleteAccountError');
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+  btn.disabled = true;
+  const origLabel = btn.textContent;
+  btn.textContent = 'Menghapus...';
   try {
     await persistResetFinancialData();
     purgeLegacyLocalStorage();
+    closeModal('deleteAccountModal');
     if (typeof window.spLogout === 'function') await window.spLogout();
   } catch (err) {
-    alert(err.message || 'Gagal menghapus data akun.');
+    if (errEl) {
+      errEl.textContent = err.message || 'Gagal menghapus data akun.';
+      errEl.classList.remove('hidden');
+    }
   } finally {
-    closeModal('deleteAccountModal');
+    btn.disabled = false;
+    btn.textContent = origLabel;
   }
 };
 

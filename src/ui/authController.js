@@ -29,7 +29,6 @@ import {
   escapeAuthHtml,
   getIndonesianAuthError
 } from '../utils/validation.js';
-import { renderAuthIllustration } from './authIllustration.js';
 
 let currentView = 'login'; // 'login' | 'register' | 'forgot' | 'phone' | 'verify-email'
 let confirmationResult = null;
@@ -685,14 +684,17 @@ function mountAuthShell() {
   authScreen.innerHTML = `
     <div class="sp-auth-shell">
       <section class="sp-auth-left" aria-label="Tentang SavingPocket">
-        <div class="sp-auth-brand-top">
-          <div class="sp-brand-badge">
-            <span class="sp-brand-dot"></span>
-            <span>SavingPocket</span>
-          </div>
+        <div class="sp-visual-backdrop" aria-hidden="true">
+          <img src="assets/visual_login.jpeg" alt="SavingPocket Visual" class="sp-visual-photo" />
+          <div class="sp-visual-scrim"></div>
         </div>
 
-        ${renderAuthIllustration()}
+        <div class="sp-auth-brand-top">
+          <div class="sp-brand-badge">
+            <img src="assets/logo.png" alt="Logo SavingPocket" class="sp-brand-logo-img" onerror="this.style.display='none'">
+            <span class="sp-brand-wordmark">Saving<span style="color:var(--cyan)">Pocket</span><span class="brand-dot"></span></span>
+          </div>
+        </div>
 
         <div class="sp-auth-story">
           <h1>Small Steps. Bigger Financial Dreams.</h1>
@@ -704,8 +706,10 @@ function mountAuthShell() {
         <div class="sp-auth-card">
           <div class="sp-auth-header">
             <div class="sp-logo-lockup">
-              <div class="sp-logo-icon">SP</div>
-              <span class="sp-logo-text">SavingPocket</span>
+              <img src="assets/logo.png" alt="Logo SavingPocket" class="canva-logo" onerror="this.style.display='none'">
+              <span class="text-2xl font-extrabold tracking-tight sp-logo-brand" style="color:var(--text)">
+                Saving<span style="color:var(--cyan)">Pocket</span><span class="brand-dot"></span>
+              </span>
             </div>
             <button type="button" class="sp-theme-btn" id="authThemeToggle" aria-label="Ganti tema">
               <i data-lucide="moon" style="width:18px;height:18px"></i>

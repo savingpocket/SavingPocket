@@ -781,6 +781,42 @@
       animation: modalExit 0.2s var(--ease-exit) forwards;
     }
 
+    .modal-box.modal-box-danger {
+      border: 1.5px solid rgba(239, 68, 68, 0.48);
+      box-shadow: 0 24px 56px rgba(239, 68, 68, 0.18), var(--shadow-lg);
+    }
+
+    [data-theme="dark"] .modal-box.modal-box-danger {
+      border-color: rgba(239, 68, 68, 0.55);
+      box-shadow: 0 24px 56px rgba(239, 68, 68, 0.24), var(--shadow-lg);
+    }
+
+    .modal-icon-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 0.9rem;
+    }
+
+    .modal-icon-badge.is-neutral {
+      background: var(--cyan-soft);
+      color: var(--cyan-dark);
+      border: 1px solid var(--border);
+    }
+
+    [data-theme="dark"] .modal-icon-badge.is-neutral {
+      color: var(--cyan);
+    }
+
+    .modal-icon-badge.is-danger {
+      background: rgba(239, 68, 68, 0.13);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
     .sheet-handle {
       width: 40px;
       height: 5px;
@@ -1021,7 +1057,7 @@
 
       /* Onboarding frosted spatial card on desktop */
       .onboarding-wrap {
-        max-width: 580px;
+        max-width: 640px;
         margin: 2.5rem auto;
         min-height: auto;
         background: var(--card);
@@ -1031,6 +1067,10 @@
         border-radius: 2rem;
         padding: 2.5rem;
         box-shadow: var(--shadow-md);
+      }
+
+      #budgetModal .modal-box {
+        max-width: 540px;
       }
 
       .goals-header-bar {
@@ -1298,80 +1338,388 @@
       }
     }
 
-    /* Dynamic Budget Allocation Engine UI */
-    .alloc-summary-box {
-      padding: 0.9rem 1rem;
-      border-radius: 18px;
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      margin-bottom: 0.9rem;
-    }
-    .alloc-summary-box.is-over {
-      background: rgba(239, 68, 68, 0.08);
-      border-color: rgba(239, 68, 68, 0.4);
-    }
-    .alloc-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.5rem;
-      margin-bottom: 0.65rem;
-    }
-    .alloc-metric {
+    /* Dynamic Budget Allocation Engine UI (Redesigned) */
+    .alloc-panel {
       display: flex;
       flex-direction: column;
-      gap: 0.1rem;
+      gap: 0.9rem;
+      margin-bottom: 1.1rem;
     }
-    .alloc-metric-lbl {
-      font-size: 0.72rem;
+    .alloc-summary-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .alloc-stat-card {
+      padding: 1rem 1.1rem;
+      border-radius: 1.25rem;
+      background: var(--card-solid);
+      border: 1.5px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    .alloc-stat-card.is-allocated {
+      border-color: rgba(12, 192, 223, 0.3);
+      background: linear-gradient(145deg, rgba(12, 192, 223, 0.08) 0%, var(--card-solid) 100%);
+    }
+    .alloc-stat-card.is-over {
+      border-color: rgba(239, 68, 68, 0.42);
+      background: linear-gradient(145deg, rgba(239, 68, 68, 0.09) 0%, var(--card-solid) 100%);
+    }
+    .alloc-stat-lbl {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .alloc-stat-val {
+      font-size: clamp(1.05rem, 3.2vw, 1.35rem);
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .alloc-stat-card.is-allocated .alloc-stat-val {
+      color: var(--cyan-dark);
+    }
+    [data-theme="dark"] .alloc-stat-card.is-allocated .alloc-stat-val {
+      color: var(--cyan);
+    }
+    .alloc-stat-card.is-over .alloc-stat-val {
+      color: var(--red);
+    }
+    .alloc-progress-card {
+      padding: 1rem 1.1rem;
+      border-radius: 1.25rem;
+      background: var(--card-solid);
+      border: 1.5px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+    }
+    .alloc-progress-card.is-over {
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .alloc-progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .alloc-progress-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .alloc-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .alloc-status-pill.is-safe {
+      background: var(--cyan-soft);
+      color: var(--cyan-dark);
+    }
+    [data-theme="dark"] .alloc-status-pill.is-safe {
+      color: #67e8f9;
+    }
+    .alloc-status-pill.is-balanced {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--green);
+    }
+    .alloc-status-pill.is-over {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--red);
+    }
+    .alloc-bar-track {
+      position: relative;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      display: flex;
+    }
+    [data-theme="dark"] .alloc-bar-track {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .alloc-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), #09a6c2);
+      transition: width 0.45s var(--ease-enter), background 0.25s ease;
+    }
+    .alloc-bar-fill.is-balanced {
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+    }
+    .alloc-bar-fill.is-over-base {
+      border-radius: 999px 0 0 999px;
+      background: var(--red);
+    }
+    .alloc-bar-overflow {
+      height: 100%;
+      border-radius: 0 999px 999px 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        #ef4444,
+        #ef4444 6px,
+        #fca5a5 6px,
+        #fca5a5 12px
+      );
+      border-left: 2px solid var(--card-solid);
+      transition: width 0.45s var(--ease-enter);
+    }
+    .alloc-progress-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.45rem;
+      font-size: 0.76rem;
       color: var(--muted);
       font-weight: 600;
     }
-    .alloc-metric-val {
-      font-size: 0.92rem;
-      font-weight: 800;
+    .alloc-composition-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.76rem;
+      color: var(--muted);
+      flex-wrap: wrap;
     }
-    .alloc-warning-box {
-      margin-top: 0.65rem;
-      padding: 0.75rem 0.85rem;
-      border-radius: 14px;
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      font-size: 0.84rem;
+    .alloc-comp-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 600;
+    }
+    .alloc-comp-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .alloc-comp-dot.is-locked { background: var(--cyan); }
+    .alloc-comp-dot.is-flex { background: var(--yellow-dark); }
+    .alloc-comp-val {
       color: var(--text);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
-    .alloc-info-box {
-      margin-top: 0.65rem;
-      padding: 0.7rem 0.85rem;
-      border-radius: 14px;
-      background: var(--cyan-soft);
-      border: 1px solid var(--border);
-      font-size: 0.83rem;
-      color: var(--text);
-    }
-    .dyn-cat-row {
+    .alloc-warning-card {
+      padding: 0.95rem 1.05rem;
+      border-radius: 1.25rem;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1.5px solid rgba(239, 68, 68, 0.34);
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
-      padding: 0.75rem;
-      border-radius: 16px;
-      background: var(--card);
+      gap: 0.55rem;
+    }
+    .alloc-warning-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .alloc-warning-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--red);
+    }
+    .alloc-warning-excess {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--red);
+      font-variant-numeric: tabular-nums;
+    }
+    .alloc-warning-desc {
+      font-size: 0.84rem;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .alloc-warning-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.15rem;
+    }
+    .alloc-priority-link {
+      align-self: flex-start;
+      background: none;
+      border: none;
+      padding: 0.15rem 0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: inherit;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .alloc-priority-link:hover {
+      color: var(--cyan-dark);
+    }
+    .alloc-info-box {
+      padding: 0.75rem 0.95rem;
+      border-radius: 1rem;
+      background: var(--cyan-soft);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Scannable Category Allocation Cards */
+    .dyn-cat-card {
+      border-radius: 1.15rem;
+      background: var(--card-solid);
       border: 1.5px solid var(--border-subtle);
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.55rem;
+      overflow: hidden;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
     }
-    .dyn-cat-row.is-locked {
-      border-color: rgba(12, 192, 223, 0.45);
-      background: rgba(12, 192, 223, 0.05);
+    .dyn-cat-card.is-locked {
+      border-color: rgba(12, 192, 223, 0.38);
     }
-    .dyn-cat-top {
+    .dyn-cat-card.is-expanded {
+      border-color: var(--cyan);
+      box-shadow: 0 8px 24px rgba(12, 192, 223, 0.12);
+    }
+    .dyn-cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.8rem 0.9rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .dyn-cat-left {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      min-width: 0;
+      flex: 1;
+    }
+    .dyn-cat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--yellow-soft);
+      color: #a16207;
+    }
+    [data-theme="dark"] .dyn-cat-icon {
+      color: var(--yellow);
+    }
+    .dyn-cat-card.is-locked .dyn-cat-icon {
+      background: var(--cyan-soft);
+      color: var(--cyan-dark);
+    }
+    [data-theme="dark"] .dyn-cat-card.is-locked .dyn-cat-icon {
+      color: var(--cyan);
+    }
+    .dyn-cat-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 0.12rem;
+    }
+    .dyn-cat-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dyn-cat-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .dyn-cat-card.is-locked .dyn-cat-status {
+      color: var(--cyan-dark);
+    }
+    [data-theme="dark"] .dyn-cat-card.is-locked .dyn-cat-status {
+      color: var(--cyan);
+    }
+    .dyn-cat-right {
       display: flex;
       align-items: center;
       gap: 0.45rem;
+      flex-shrink: 0;
     }
-    .dyn-cat-bottom {
-      display: grid;
-      grid-template-columns: 92px 1fr;
-      gap: 0.45rem;
+    .dyn-cat-nominal {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .dyn-cat-edit-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg);
+      color: var(--muted);
+      display: inline-flex;
       align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-spring);
+    }
+    .dyn-cat-card.is-expanded .dyn-cat-edit-btn,
+    .dyn-cat-edit-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan-dark);
+      background: var(--cyan-soft);
+    }
+    .dyn-cat-drawer {
+      display: none;
+      padding: 0.15rem 0.9rem 0.9rem;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(12, 192, 223, 0.025);
+      animation: fadeIn 0.22s var(--ease-enter) forwards;
+    }
+    .dyn-cat-card.is-expanded .dyn-cat-drawer {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding-top: 0.8rem;
+    }
+    .dyn-drawer-grid {
+      display: grid;
+      grid-template-columns: 1fr 104px;
+      gap: 0.55rem;
+    }
+    .dyn-field-lbl {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
     }
     .dyn-pct-wrap {
       position: relative;
@@ -1379,7 +1727,7 @@
       align-items: center;
     }
     .dyn-pct-wrap input {
-      padding-right: 1.5rem !important;
+      padding-right: 1.55rem !important;
       text-align: right;
       font-weight: 700;
     }
@@ -1391,13 +1739,39 @@
       color: var(--muted);
       pointer-events: none;
     }
+    .dyn-drawer-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding-top: 0.15rem;
+    }
+    .dyn-priority-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .dyn-priority-select {
+      padding: 0.32rem 0.55rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--card-solid);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
     .lock-pill-btn {
       display: inline-flex;
       align-items: center;
-      gap: 0.3rem;
-      padding: 0.35rem 0.65rem;
+      gap: 0.35rem;
+      padding: 0.38rem 0.75rem;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       font-weight: 700;
       border: 1px solid var(--border-subtle);
       background: var(--bg);
@@ -1405,11 +1779,40 @@
       cursor: pointer;
       white-space: nowrap;
       transition: all 0.2s ease;
+      font-family: inherit;
     }
     .lock-pill-btn.locked {
       background: var(--cyan-soft);
       border-color: var(--cyan);
       color: var(--cyan-dark);
+    }
+    [data-theme="dark"] .lock-pill-btn.locked {
+      color: var(--cyan);
+    }
+    .dyn-del-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.38rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      background: rgba(239, 68, 68, 0.08);
+      color: var(--red);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    @media (max-width: 440px) {
+      .alloc-summary-pair {
+        grid-template-columns: 1fr;
+      }
+      .alloc-warning-actions {
+        grid-template-columns: 1fr;
+      }
+      .dyn-drawer-grid {
+        grid-template-columns: 1fr 92px;
+      }
     }
     .sp-sync-pill {
       display: inline-flex;
@@ -1469,8 +1872,8 @@
     <p style="color:var(--red);font-size:.92rem;margin-top:.65rem;min-height:1.2em" id="obError"></p>
    
     <div id="obReviewWrap" class="hidden">
-      <h1 class="ob-question">Cek &amp; atur alokasi budget dinamis</h1>
-      <p style="color:var(--muted);font-size:.95rem;margin:-1rem 0 1rem">Kunci kategori prioritas kamu, ubah persentase (%) atau nominal (Rp) secara real-time. Total alokasi tidak boleh melebihi 100% pemasukan.</p>
+      <h1 class="ob-question" style="margin-bottom:0.45rem">Alokasi Budget Dinamis</h1>
+      <p style="color:var(--muted);font-size:.9rem;margin:0 0 1.15rem">Pastikan total alokasi tidak melebihi pemasukan kamu. Ketuk kategori untuk ubah detail.</p>
       <div id="obAllocSummary"></div>
       <div id="obCatList"></div>
       <button type="button" class="btn btn-outline btn-sm" id="obAddCatRow" style="width:100%;margin-top:.6rem">
@@ -1861,11 +2264,11 @@
   <div class="modal-overlay sheet-mobile hidden" id="budgetModal" data-dismissible="true">
     <div class="modal-box">
       <div class="sheet-handle"></div>
-      <h3 style="font-weight:700;margin-bottom:0.35rem;font-size:1.25rem">Kelola Alokasi Budget Dinamis</h3>
-      <p style="color:var(--muted);font-size:0.84rem;margin-bottom:0.85rem">Kunci kategori prioritas dan atur % atau nominal Rp secara real-time (maksimal 100% pemasukan).</p>
+      <h3 style="font-weight:800;margin-bottom:0.25rem;font-size:1.25rem">Alokasi Budget Dinamis</h3>
+      <p style="color:var(--muted);font-size:0.84rem;margin-bottom:0.95rem">Ketuk kategori untuk mengubah nominal, persentase, prioritas, atau status kunci.</p>
       <div id="budgetAllocSummary"></div>
-      <div id="budgetEditList" style="max-height:290px;overflow-y:auto;padding-right:2px"></div>
-      <button class="btn btn-outline btn-sm" id="btnSettingsAddCat" style="width:100%;margin-top:.5rem;margin-bottom:.5rem">
+      <div id="budgetEditList" style="max-height:310px;overflow-y:auto;padding-right:2px"></div>
+      <button class="btn btn-outline btn-sm" id="btnSettingsAddCat" style="width:100%;margin-top:.55rem;margin-bottom:.5rem">
         <i data-lucide="plus" style="width:15px;height:15px"></i> Tambah Kategori
       </button>
       <p id="budgetError" style="color:var(--red);font-size:.9rem;min-height:1.1em;margin-bottom:.25rem"></p>
@@ -1891,16 +2294,55 @@
     </div>
   </div>
 
-  <!-- Delete Account Confirmation Modal (Critical) -->
-  <div class="modal-overlay hidden" id="deleteAccountModal" data-dismissible="false">
-    <div class="modal-box text-center" style="border:2px solid var(--red)">
-      <h3 style="font-weight:800;color:var(--red);margin-bottom:0.5rem;font-size:1.35rem">⚠️ Hapus Akun Permanen</h3>
-      <p style="color:var(--text);font-size:0.95rem;margin-bottom:1.25rem;line-height:1.45">
-        Apakah kamu yakin ingin menghapus akun ini secara permanen? Seluruh data riwayat, target, dan profil akan dihapus dan tidak bisa dikembalikan.
+  <!-- Reset Data Floating Modal (Standard App Window) -->
+  <div class="modal-overlay hidden" id="resetDataModal" data-dismissible="true">
+    <div class="modal-box text-center">
+      <div class="modal-icon-badge is-neutral">
+        <i data-lucide="rotate-ccw" style="width:24px;height:24px"></i>
+      </div>
+      <h3 style="font-weight:800;margin-bottom:0.45rem;font-size:1.25rem">Reset Data Keuangan</h3>
+      <p style="color:var(--muted);font-size:0.93rem;margin-bottom:1.15rem;line-height:1.5">
+        Transaksi, kategori budget, dan target tabungan kamu akan dihapus dan dimulai dari awal. Profil serta akun tetap aman.
       </p>
-      <div style="display:flex;gap:.75rem">
-        <button class="btn btn-red" style="flex:1" id="btnConfirmDeleteAccount">Ya, Hapus</button>
+      <p id="resetDataError" class="hidden" style="color:var(--red);font-size:0.85rem;margin-bottom:0.85rem"></p>
+      <div style="display:flex;gap:.7rem">
+        <button class="btn btn-outline" style="flex:1" id="btnCancelResetData">Batal</button>
+        <button class="btn btn-primary" style="flex:1" id="btnConfirmResetData">Ya, Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Confirmation Floating Modal (Red Warning Window) -->
+  <div class="modal-overlay hidden" id="logoutModal" data-dismissible="true">
+    <div class="modal-box modal-box-danger text-center">
+      <div class="modal-icon-badge is-danger">
+        <i data-lucide="log-out" style="width:24px;height:24px"></i>
+      </div>
+      <h3 style="font-weight:800;color:var(--red);margin-bottom:0.45rem;font-size:1.28rem">Keluar dari Aplikasi?</h3>
+      <p style="color:var(--muted);font-size:0.93rem;margin-bottom:1.25rem;line-height:1.5">
+        Kamu akan keluar dari sesi SavingPocket di perangkat ini. Data kamu tetap tersimpan aman dan bisa diakses lagi saat login.
+      </p>
+      <div style="display:flex;gap:.7rem">
+        <button class="btn btn-outline" style="flex:1" id="btnCancelLogout">Batal</button>
+        <button class="btn btn-red" style="flex:1" id="btnConfirmLogout">Ya, Keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Account Confirmation Modal (Critical Red Warning Window) -->
+  <div class="modal-overlay hidden" id="deleteAccountModal" data-dismissible="false">
+    <div class="modal-box modal-box-danger text-center">
+      <div class="modal-icon-badge is-danger">
+        <i data-lucide="alert-triangle" style="width:24px;height:24px"></i>
+      </div>
+      <h3 style="font-weight:800;color:var(--red);margin-bottom:0.45rem;font-size:1.28rem">Hapus Akun Permanen</h3>
+      <p style="color:var(--muted);font-size:0.93rem;margin-bottom:1.15rem;line-height:1.5">
+        Apakah kamu yakin ingin menghapus akun ini secara permanen? Seluruh riwayat transaksi, target, dan budget akan dihapus dan tidak bisa dikembalikan.
+      </p>
+      <p id="deleteAccountError" class="hidden" style="color:var(--red);font-size:0.85rem;margin-bottom:0.85rem"></p>
+      <div style="display:flex;gap:.7rem">
         <button class="btn btn-outline" style="flex:1" id="btnCancelDeleteAccount">Batal</button>
+        <button class="btn btn-red" style="flex:1" id="btnConfirmDeleteAccount">Ya, Hapus</button>
       </div>
     </div>
   </div>
