@@ -691,7 +691,7 @@ function mountAuthShell() {
 
         <div class="sp-auth-brand-top">
           <div class="sp-brand-badge">
-            <img src="assets/logo.png" alt="Logo SavingPocket" class="sp-brand-logo-img" onerror="this.style.display='none'">
+            <img src="assets/applogo.jpeg" alt="Logo SavingPocket" class="sp-brand-logo-img" onerror="this.style.display='none'">
             <span class="sp-brand-wordmark">Saving<span style="color:var(--cyan)">Pocket</span><span class="brand-dot"></span></span>
           </div>
         </div>
@@ -706,7 +706,7 @@ function mountAuthShell() {
         <div class="sp-auth-card">
           <div class="sp-auth-header">
             <div class="sp-logo-lockup">
-              <img src="assets/logo.png" alt="Logo SavingPocket" class="canva-logo" onerror="this.style.display='none'">
+              <img src="assets/applogo.jpeg" alt="Logo SavingPocket" class="canva-logo" onerror="this.style.display='none'">
               <span class="text-2xl font-extrabold tracking-tight sp-logo-brand" style="color:var(--text)">
                 Saving<span style="color:var(--cyan)">Pocket</span><span class="brand-dot"></span>
               </span>

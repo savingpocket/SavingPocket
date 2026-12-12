@@ -37,6 +37,18 @@ app.get('/index.html', (req, res) => {
   res.sendFile('index.html', { root: __dirname });
 });
 
+app.get('/manifest.webmanifest', (req, res) => {
+  res.type('application/manifest+json');
+  res.sendFile('manifest.webmanifest', { root: __dirname });
+});
+
+app.get('/sw.js', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Service-Worker-Allowed', '/');
+  res.type('application/javascript');
+  res.sendFile('sw.js', { root: __dirname });
+});
+
 // Public Firebase Web Config (safe client-side web SDK keys only; never secrets)
 app.get('/api/firebase-config', (req, res) => {
   const config = {

@@ -5,6 +5,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <title>SavingPocket</title>
+  <meta name="description" content="Aplikasi budgeting cepat, terenkripsi, dan asisten finansial AI untuk pelajar dan mahasiswa.">
+  <meta name="application-name" content="SavingPocket">
+  <meta name="theme-color" id="themeColorMeta" content="#0cc0df">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SavingPocket">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
+  <link rel="icon" type="image/jpeg" href="/assets/applogo.jpeg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -955,8 +966,9 @@
     .canva-logo {
       width: 36px;
       height: 36px;
-      object-fit: contain;
+      object-fit: cover;
       border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(11, 25, 44, 0.08);
     }
 
     .brand-dot {
@@ -1891,7 +1903,7 @@
   <div id="mainApp" class="hidden">
     <div class="app-wrap">
       <header class="flex items-center gap-2.5 mb-5 px-1">
-        <img src="assets/logo.png" alt="Logo SavingPocket" class="canva-logo" onerror="this.style.display='none'">
+        <img src="assets/applogo.jpeg" alt="Logo SavingPocket" class="canva-logo" onerror="this.style.display='none'">
         <span class="text-2xl font-extrabold tracking-tight" style="color:var(--text)">
           Saving<span style="color:var(--cyan)">Pocket</span><span class="brand-dot"></span>
         </span>
@@ -2092,6 +2104,8 @@
             <p style="font-weight:700;margin-bottom:.85rem;font-size:1.05rem;color:var(--cyan)">Tentang</p>
             <div style="display:flex;flex-direction:column;gap:.6rem">
               <div style="font-size:.92rem;color:var(--muted);line-height:1.45">SavingPocket adalah aplikasi budgeting super cepat dan mudah khusus dirancang untuk pelajar dan mahasiswa agar merdeka finansial sejak dini.</div>
+              <button type="button" class="btn btn-primary btn-sm" id="btnInstallPwa" style="justify-content:flex-start"><i data-lucide="smartphone" style="width:16px;height:16px"></i> Install ke Home Screen</button>
+              <div id="pwaInstalledBadge" class="hidden" style="font-size:.86rem;font-weight:600;color:var(--green);display:flex;align-items:center;gap:.45rem;padding:.35rem .1rem"><i data-lucide="check-circle-2" style="width:16px;height:16px"></i> Aplikasi sudah terpasang di perangkat ini</div>
               <a href="https://instagram.com/savingpocket" target="_blank" class="btn btn-outline btn-sm" style="justify-content:flex-start;text-decoration:none"><i data-lucide="instagram" style="width:16px;height:16px"></i> Instagram Resmi</a>
               <a href="https://tiktok.com/@savingpocket" target="_blank" class="btn btn-outline btn-sm" style="justify-content:flex-start;text-decoration:none"><i data-lucide="video" style="width:16px;height:16px"></i> TikTok SavingPocket</a>
             </div>
@@ -2347,11 +2361,28 @@
     </div>
   </div>
 
+  <!-- PWA Install Guide Modal (for iOS Safari & manual browser install) -->
+  <div class="modal-overlay sheet-mobile hidden" id="pwaInstallHelpModal" data-dismissible="true">
+    <div class="modal-box text-center">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;justify-content:center;margin-bottom:0.85rem">
+        <img src="assets/applogo.jpeg" alt="Logo SavingPocket" style="width:64px;height:64px;border-radius:16px;object-fit:cover;box-shadow:0 8px 24px rgba(12,192,223,0.22)">
+      </div>
+      <h3 style="font-weight:800;margin-bottom:0.45rem;font-size:1.25rem">Install SavingPocket</h3>
+      <p id="pwaInstallHelpText" style="color:var(--muted);font-size:0.93rem;margin-bottom:1.25rem;line-height:1.55">
+        Buka menu browser lalu pilih <b>Tambahkan ke Layar Utama</b> (<i>Add to Home Screen</i>) untuk menggunakan SavingPocket seperti aplikasi penuh.
+      </p>
+      <button type="button" class="btn btn-primary" style="width:100%" id="btnClosePwaInstallHelp">Mengerti</button>
+    </div>
+  </div>
+
   <script type="module">
     import { initAppShell } from '/src/ui/appController.js';
     import { initAuthSystem } from '/src/ui/authController.js';
+    import { initPwa } from '/src/ui/pwaController.js';
     initAppShell();
     initAuthSystem();
+    initPwa();
   </script>
 </body>
 </html>
